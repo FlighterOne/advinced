@@ -809,9 +809,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
   top:0;
   z-index:60;
 }
-html[data-traffic="web"] .site-brand-bar,
-html[data-traffic="app"] .site-brand-bar{display:flex}
+/* Brand curtain only on legal/policy screens (not main UI) */
+html[data-legal="1"][data-traffic="web"] .site-brand-bar,
+html[data-legal="1"][data-traffic="app"] .site-brand-bar{display:flex}
 html[data-traffic="miniapp"] .site-brand-bar{display:none!important}
+.site-brand-bar{display:none}
 .site-brand{
   display:flex;align-items:center;gap:10px;
   border:0;background:transparent;cursor:pointer;padding:4px 6px 4px 2px;
@@ -843,8 +845,33 @@ html[data-traffic="miniapp"] .site-brand-bar{display:none!important}
   font-family:inherit;
 }
 .legal-wrap{padding:4px 0 28px;max-width:100%;width:100%;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word}
-.legal-nav{display:flex;flex-direction:column;gap:8px;margin:0 0 16px;max-width:100%}
-.legal-nav .btn{min-height:44px;font-size:14px;max-width:100%}
+.legal-nav{
+  display:flex;
+  flex-direction:row;
+  flex-wrap:nowrap;
+  gap:8px;
+  margin:0 0 16px;
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  padding:2px 0 8px;
+}
+.legal-nav .btn,
+.legal-nav .btn.wide,
+.legal-nav .btn.primary{
+  min-height:40px;
+  font-size:13px;
+  width:auto!important;
+  flex:0 0 auto;
+  white-space:nowrap;
+  padding:10px 14px;
+  max-width:none;
+  grid-column:auto;
+}
+.legal-nav::-webkit-scrollbar{height:4px}
+.legal-nav::-webkit-scrollbar-thumb{background:var(--brand-line);border-radius:4px}
 .legal-doc{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
 .legal-doc h2{font-size:1.05rem;margin:18px 0 8px;color:var(--text);font-weight:700}
 .legal-doc p,.legal-doc li{font-size:.92rem;color:var(--text2);line-height:1.55;max-width:100%;overflow-wrap:anywhere}
@@ -1484,7 +1511,7 @@ html[data-traffic="miniapp"] .site-brand-bar{display:none!important}
         <div>Адрес: [указать почтовый адрес]</div>
         <div>E-mail: advinced.manage@gmail.com</div>
       </div>
-        <div class="legal-nav"><button type="button" class="btn primary wide" data-legal-nav="privacy-policy">Политика ПДн</button><button type="button" class="btn wide" data-legal-nav="user-agreement">Соглашение</button><button type="button" class="btn wide" data-legal-nav="consent-pd">Согласие на ПДн</button><button type="button" class="btn wide" data-legal-nav="consent-marketing">Согласие на рассылку</button><button type="button" class="btn wide" data-legal-nav="requisites">Реквизиты</button></div>
+        <div class="legal-nav"><button type="button" class="btn primary" data-legal-nav="privacy-policy">Политика ПДн</button><button type="button" class="btn" data-legal-nav="user-agreement">Соглашение</button><button type="button" class="btn" data-legal-nav="consent-pd">Согласие на ПДн</button><button type="button" class="btn" data-legal-nav="consent-marketing">Согласие на рассылку</button><button type="button" class="btn" data-legal-nav="requisites">Реквизиты</button></div>
         <div class="legal-doc">
         
 <p>Настоящая Политика определяет порядок обработки и защиты персональных данных пользователей сервиса Advinced (Telegram-бот, мини-приложение и сайт).</p>
@@ -1535,7 +1562,7 @@ html[data-traffic="miniapp"] .site-brand-bar{display:none!important}
         <div>Адрес: [указать почтовый адрес]</div>
         <div>E-mail: advinced.manage@gmail.com</div>
       </div>
-        <div class="legal-nav"><button type="button" class="btn wide" data-legal-nav="privacy-policy">Политика ПДн</button><button type="button" class="btn primary wide" data-legal-nav="user-agreement">Соглашение</button><button type="button" class="btn wide" data-legal-nav="consent-pd">Согласие на ПДн</button><button type="button" class="btn wide" data-legal-nav="consent-marketing">Согласие на рассылку</button><button type="button" class="btn wide" data-legal-nav="requisites">Реквизиты</button></div>
+        <div class="legal-nav"><button type="button" class="btn" data-legal-nav="privacy-policy">Политика ПДн</button><button type="button" class="btn primary" data-legal-nav="user-agreement">Соглашение</button><button type="button" class="btn" data-legal-nav="consent-pd">Согласие на ПДн</button><button type="button" class="btn" data-legal-nav="consent-marketing">Согласие на рассылку</button><button type="button" class="btn" data-legal-nav="requisites">Реквизиты</button></div>
         <div class="legal-doc">
         
 <p>Настоящее Пользовательское соглашение регулирует использование сервиса Advinced: Telegram-бота, мини-приложения и сайта.</p>
@@ -1577,7 +1604,7 @@ html[data-traffic="miniapp"] .site-brand-bar{display:none!important}
         <div>Адрес: [указать почтовый адрес]</div>
         <div>E-mail: advinced.manage@gmail.com</div>
       </div>
-        <div class="legal-nav"><button type="button" class="btn wide" data-legal-nav="privacy-policy">Политика ПДн</button><button type="button" class="btn wide" data-legal-nav="user-agreement">Соглашение</button><button type="button" class="btn primary wide" data-legal-nav="consent-pd">Согласие на ПДн</button><button type="button" class="btn wide" data-legal-nav="consent-marketing">Согласие на рассылку</button><button type="button" class="btn wide" data-legal-nav="requisites">Реквизиты</button></div>
+        <div class="legal-nav"><button type="button" class="btn" data-legal-nav="privacy-policy">Политика ПДн</button><button type="button" class="btn" data-legal-nav="user-agreement">Соглашение</button><button type="button" class="btn primary" data-legal-nav="consent-pd">Согласие на ПДн</button><button type="button" class="btn" data-legal-nav="consent-marketing">Согласие на рассылку</button><button type="button" class="btn" data-legal-nav="requisites">Реквизиты</button></div>
         <div class="legal-doc">
         
 <p>Я, субъект персональных данных, действуя свободно, своей волей и в своём интересе, в соответствии со ст. 9 Федерального закона от 27.07.2006 №&nbsp;152-ФЗ «О персональных данных» даю согласие ИП «Брагин Антон Владимирович», ИНН&nbsp;731304543979, ОГРНИП&nbsp;326730000074652, адрес: [указать почтовый адрес] (далее — Оператор), на обработку моих персональных данных на следующих условиях.</p>
@@ -1618,7 +1645,7 @@ html[data-traffic="miniapp"] .site-brand-bar{display:none!important}
         <div>Адрес: [указать почтовый адрес]</div>
         <div>E-mail: advinced.manage@gmail.com</div>
       </div>
-        <div class="legal-nav"><button type="button" class="btn wide" data-legal-nav="privacy-policy">Политика ПДн</button><button type="button" class="btn wide" data-legal-nav="user-agreement">Соглашение</button><button type="button" class="btn wide" data-legal-nav="consent-pd">Согласие на ПДн</button><button type="button" class="btn primary wide" data-legal-nav="consent-marketing">Согласие на рассылку</button><button type="button" class="btn wide" data-legal-nav="requisites">Реквизиты</button></div>
+        <div class="legal-nav"><button type="button" class="btn" data-legal-nav="privacy-policy">Политика ПДн</button><button type="button" class="btn" data-legal-nav="user-agreement">Соглашение</button><button type="button" class="btn" data-legal-nav="consent-pd">Согласие на ПДн</button><button type="button" class="btn primary" data-legal-nav="consent-marketing">Согласие на рассылку</button><button type="button" class="btn" data-legal-nav="requisites">Реквизиты</button></div>
         <div class="legal-doc">
         
 <p>Я даю согласие ИП Брагин Антон Владимирович (ИНН&nbsp;731304543979, ОГРНИП&nbsp;326730000074652, адрес: [указать почтовый адрес]) на направление мне информационных и рекламных сообщений о сервисе Advinced.</p>
@@ -1647,7 +1674,7 @@ html[data-traffic="miniapp"] .site-brand-bar{display:none!important}
         <div>Адрес: [указать почтовый адрес]</div>
         <div>E-mail: advinced.manage@gmail.com</div>
       </div>
-        <div class="legal-nav"><button type="button" class="btn wide" data-legal-nav="privacy-policy">Политика ПДн</button><button type="button" class="btn wide" data-legal-nav="user-agreement">Соглашение</button><button type="button" class="btn wide" data-legal-nav="consent-pd">Согласие на ПДн</button><button type="button" class="btn wide" data-legal-nav="consent-marketing">Согласие на рассылку</button><button type="button" class="btn primary wide" data-legal-nav="requisites">Реквизиты</button></div>
+        <div class="legal-nav"><button type="button" class="btn" data-legal-nav="privacy-policy">Политика ПДн</button><button type="button" class="btn" data-legal-nav="user-agreement">Соглашение</button><button type="button" class="btn" data-legal-nav="consent-pd">Согласие на ПДн</button><button type="button" class="btn" data-legal-nav="consent-marketing">Согласие на рассылку</button><button type="button" class="btn primary" data-legal-nav="requisites">Реквизиты</button></div>
         <div class="legal-doc">
         
 <ul>
@@ -2686,6 +2713,11 @@ function show(id,push){
     console.warn("show: screen not found", id);
   }
   if(push!==false&&state.history[state.history.length-1]!==id)state.history.push(id);
+  try{
+    const legalIds=["privacy-policy","user-agreement","consent-pd","consent-marketing","requisites"];
+    document.documentElement.setAttribute("data-legal", legalIds.indexOf(id)>=0 ? "1" : "0");
+  }catch(e){}
+
   try{
     setLocationRoute(id, {
       projectId: (id==="project" && state.currentProjectId) ? state.currentProjectId : null,
