@@ -805,7 +805,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
     <h2>Sign in</h2>
     <p class="sub">Sign in with Telegram to use Advinced Management on the web. In the Telegram Mini App, access is automatic.</p>
     <div class="login-widget-wrap" id="login-widget-wrap"><span class="hint">Loading…</span></div>
-    <p class="muted">By continuing you agree to our <a href="https://clossr.site/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+    <p class="muted">By continuing you agree to our <a href="https://advinced.site/privacy/privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
   </div>
 </div>
 
@@ -1402,10 +1402,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
 
 const SUPPORT_MANAGER_URL="https://t.me/mediamanagering";
 const SUPPORT_BOT_URL="https://t.me/clossrsuppbot";
-const SUPPORT_EMAIL_ADDR="clossr.support@gmail.com";
+const SUPPORT_EMAIL_ADDR="advinced.manage@gmail.com";
 const SUPPORT_FAQ_LINK="https://clossr.site/#about";
-const PRIVACY_POLICY_URL="https://clossr.site/privacy.html";
-const TERMS_URL="https://clossr.site/terms.html";
+const PRIVACY_POLICY_URL="https://advinced.site/privacy/privacy-policy.html";
+const TERMS_URL="https://advinced.site/privacy/user-agreement.html";
 function openExternal(url){
   try{
     if(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.openLink){Telegram.WebApp.openLink(url);return}
@@ -4463,10 +4463,10 @@ function wireSupport(){
   const map={
     "sup-manager":"https://t.me/mediamanagering",
     "sup-bot":"https://t.me/clossrsuppbot",
-    "sup-mail":"mailto:clossr.support@gmail.com",
+    "sup-mail":"mailto:advinced.manage@gmail.com",
     "sup-faq":"https://clossr.site/#about",
-    "sup-privacy":"https://clossr.site/privacy.html",
-    "sup-terms":"https://clossr.site/terms.html"
+    "sup-privacy":"https://advinced.site/privacy/privacy-policy.html",
+    "sup-terms":"https://advinced.site/privacy/user-agreement.html"
   };
   Object.keys(map).forEach(id=>{
     const el=document.getElementById(id);
