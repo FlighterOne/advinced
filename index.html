@@ -893,6 +893,26 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
 .legal-title{font-size:1.2rem;font-weight:800;color:var(--text);margin:0 0 4px}
 </style>
 
+
+<style id="projects-create-flow-style">
+.projects-heading-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 0 12px;min-width:0}
+.projects-heading-row .section-title{margin:0!important;min-width:0}
+.projects-create-btn{width:auto!important;min-width:104px;min-height:38px;height:38px;padding:0 13px;border-radius:11px;font-size:13px;white-space:nowrap;flex:0 0 auto;background:#006AD2!important;border-color:#006AD2!important;color:#fff!important}
+#create-project-content{margin-bottom:12px}
+#create-project-content .create-choice-list{display:grid;gap:9px}
+#create-project-content .create-choice{width:100%;min-height:52px;justify-content:flex-start;text-align:left;padding:13px 14px;gap:10px}
+#create-project-content .create-choice .choice-icon{font-size:19px;flex:0 0 24px;text-align:center}
+#create-project-content .create-field{margin:0 0 12px}
+#create-project-content .create-field:last-child{margin-bottom:0}
+#create-project-content .create-field label{display:block;font-size:12px;font-weight:700;color:var(--hint);margin:0 0 6px}
+#create-project-content .create-field input{width:100%;height:46px;padding:0 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font-size:15px;outline:none}
+#create-project-content .create-field input:focus{border-color:var(--brand)}
+#create-project-content .create-help{font-size:12px;color:var(--hint);line-height:1.45;margin-top:7px}
+#create-project-content .create-submit{margin-top:12px}
+@media(max-width:360px){.projects-create-btn{min-width:94px;padding:0 10px;font-size:12px}}
+[data-theme="dark"] .projects-create-btn{background:#006AD2!important;border-color:#006AD2!important;color:#fff!important}
+</style>
+
 </head>
 <body>
 
@@ -1158,8 +1178,21 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
     </div>
 
     <div id="screen-projects" class="screen">
-      <div class="section-title" data-i18n="projects">Проекты</div>
+      <div class="projects-heading-row">
+        <div class="section-title" data-i18n="projects">Проекты</div>
+        <button type="button" class="btn primary projects-create-btn" id="projects-create-btn" onclick="openCreateProject()"><span id="projects-create-label">＋ Создать</span></button>
+      </div>
       <div class="list proj-scroll" id="proj-list"></div>
+    </div>
+
+    <div id="screen-create-project" class="screen">
+      <div class="section-title" id="create-project-title">Создание проекта</div>
+      <div class="muted" id="create-project-step" style="margin:-4px 0 12px"></div>
+      <div class="panel" id="create-project-content"></div>
+      <div class="btn-row" style="margin-top:0">
+        <button type="button" class="btn" id="create-project-back" onclick="createProjectBack()">Назад</button>
+        <button type="button" class="btn" id="create-project-cancel" onclick="cancelCreateProject()">Отмена</button>
+      </div>
     </div>
 
     <div id="screen-project" class="screen">
@@ -2266,6 +2299,7 @@ function applyI18n(){
   const wl=document.getElementById("wd-terms-label");if(wl)wl.innerHTML=termsHtml();
   updateLangTile();updateThemeTile();renderLangList();
   document.querySelectorAll(".theme-item").forEach(b=>b.classList.toggle("active",b.getAttribute("data-theme-set")===state.theme));
+  try{if(typeof window.updateCreateButtonLabel==="function")window.updateCreateButtonLabel()}catch(e){}
 }
 
 function resolveTheme(theme){
@@ -5756,6 +5790,112 @@ window.AdvincedAPI={API_BASE,USER_ID,setLang,setTheme,navigate,show,applyRouteFr
 .project-detail-name .project-detail-link.no-link{color:var(--brand)!important}
 .uname-link:active{opacity:.8}
 </style>
+<script id="projects-create-flow-script">
+(function(){
+  const CREATE_I18N={
+    ru:{createBtn:"Создать",title:"Создание проекта",roleStep:"Шаг 1 из 3 · Выберите роль",serviceStep:"Шаг 2 из 3 · Выберите тип ресурса",linkStep:"Шаг 3 из 3 · Укажите ссылку",partnerStep:"Шаг 2 из 2 · Введите номер договора",sell:"💰 Я хочу продавать трафик",buy:"📢 Я хочу купить трафик",partner:"🤝 Партнёр",bot:"🤖 Бот",channel:"📣 Канал",linkLabel:"Ссылка на Telegram-ресурс",linkPh:"https://t.me/username или @username",linkHelp:"Укажите ссылку на бота или канал так же, как при создании проекта в боте.",contractLabel:"Номер договора",contractPh:"AA-000000",contractHelp:"Формат договора: две латинские буквы, дефис и шесть цифр.",submit:"Создать проект",back:"Назад",cancel:"Отмена",success:"Проект отправлен на модерацию",invalidLink:"Введите корректную ссылку Telegram: t.me/... или @username.",invalidContract:"Введите номер договора в формате AA-000000.",failed:"Не удалось создать проект",busy:"Создаём проект…",created:"Проект создан и отправлен на модерацию."},
+    en:{createBtn:"Create",title:"Create project",roleStep:"Step 1 of 3 · Choose your role",serviceStep:"Step 2 of 3 · Choose resource type",linkStep:"Step 3 of 3 · Add resource link",partnerStep:"Step 2 of 2 · Enter contract number",sell:"💰 I want to sell traffic",buy:"📢 I want to buy traffic",partner:"🤝 Partner",bot:"🤖 Bot",channel:"📣 Channel",linkLabel:"Telegram resource link",linkPh:"https://t.me/username or @username",linkHelp:"Enter your bot or channel link, just like in the Telegram bot.",contractLabel:"Contract number",contractPh:"AA-000000",contractHelp:"Format: two Latin letters, a hyphen and six digits.",submit:"Create project",back:"Back",cancel:"Cancel",success:"Project sent for moderation",invalidLink:"Enter a valid Telegram link: t.me/... or @username.",invalidContract:"Enter a contract number in AA-000000 format.",failed:"Could not create project",busy:"Creating project…",created:"Project created and sent for moderation."},
+    uk:{createBtn:"Створити",title:"Створення проєкту",roleStep:"Крок 1 з 3 · Оберіть роль",serviceStep:"Крок 2 з 3 · Оберіть тип ресурсу",linkStep:"Крок 3 з 3 · Додайте посилання",partnerStep:"Крок 2 з 2 · Введіть номер договору",sell:"💰 Хочу продавати трафік",buy:"📢 Хочу купувати трафік",partner:"🤝 Партнер",bot:"🤖 Бот",channel:"📣 Канал",linkLabel:"Посилання на ресурс Telegram",linkPh:"https://t.me/username або @username",linkHelp:"Вкажіть посилання на бота або канал, як у Telegram-боті.",contractLabel:"Номер договору",contractPh:"AA-000000",contractHelp:"Формат: дві латинські літери, дефіс і шість цифр.",submit:"Створити проєкт",back:"Назад",cancel:"Скасувати",success:"Проєкт надіслано на модерацію",invalidLink:"Введіть коректне посилання Telegram.",invalidContract:"Введіть номер договору у форматі AA-000000.",failed:"Не вдалося створити проєкт",busy:"Створюємо проєкт…",created:"Проєкт створено та надіслано на модерацію."},
+    de:{createBtn:"Erstellen",title:"Projekt erstellen",roleStep:"Schritt 1 von 3 · Rolle wählen",serviceStep:"Schritt 2 von 3 · Ressourcentyp wählen",linkStep:"Schritt 3 von 3 · Link hinzufügen",partnerStep:"Schritt 2 von 2 · Vertragsnummer eingeben",sell:"💰 Traffic verkaufen",buy:"📢 Traffic kaufen",partner:"🤝 Partner",bot:"🤖 Bot",channel:"📣 Kanal",linkLabel:"Telegram-Ressourcenlink",linkPh:"https://t.me/username oder @username",linkHelp:"Gib den Bot- oder Kanallink wie im Telegram-Bot ein.",contractLabel:"Vertragsnummer",contractPh:"AA-000000",contractHelp:"Format: zwei lateinische Buchstaben, Bindestrich, sechs Ziffern.",submit:"Projekt erstellen",back:"Zurück",cancel:"Abbrechen",success:"Projekt zur Moderation gesendet",invalidLink:"Gib einen gültigen Telegram-Link ein.",invalidContract:"Vertragsnummer im Format AA-000000 eingeben.",failed:"Projekt konnte nicht erstellt werden",busy:"Projekt wird erstellt…",created:"Projekt erstellt und zur Moderation gesendet."},
+    fr:{createBtn:"Créer",title:"Créer un projet",roleStep:"Étape 1 sur 3 · Choisissez un rôle",serviceStep:"Étape 2 sur 3 · Choisissez le type",linkStep:"Étape 3 sur 3 · Ajoutez le lien",partnerStep:"Étape 2 sur 2 · Saisissez le contrat",sell:"💰 Vendre du trafic",buy:"📢 Acheter du trafic",partner:"🤝 Partenaire",bot:"🤖 Bot",channel:"📣 Canal",linkLabel:"Lien de la ressource Telegram",linkPh:"https://t.me/username ou @username",linkHelp:"Ajoutez le lien du bot ou du canal comme dans le bot Telegram.",contractLabel:"Numéro de contrat",contractPh:"AA-000000",contractHelp:"Format : deux lettres latines, un tiret et six chiffres.",submit:"Créer le projet",back:"Retour",cancel:"Annuler",success:"Projet envoyé en modération",invalidLink:"Saisissez un lien Telegram valide.",invalidContract:"Saisissez un contrat au format AA-000000.",failed:"Impossible de créer le projet",busy:"Création du projet…",created:"Projet créé et envoyé en modération."},
+    es:{createBtn:"Crear",title:"Crear proyecto",roleStep:"Paso 1 de 3 · Elige tu rol",serviceStep:"Paso 2 de 3 · Elige el tipo de recurso",linkStep:"Paso 3 de 3 · Añade el enlace",partnerStep:"Paso 2 de 2 · Introduce el contrato",sell:"💰 Quiero vender tráfico",buy:"📢 Quiero comprar tráfico",partner:"🤝 Socio",bot:"🤖 Bot",channel:"📣 Canal",linkLabel:"Enlace del recurso de Telegram",linkPh:"https://t.me/username o @username",linkHelp:"Introduce el enlace del bot o canal como en el bot de Telegram.",contractLabel:"Número de contrato",contractPh:"AA-000000",contractHelp:"Formato: dos letras latinas, guion y seis cifras.",submit:"Crear proyecto",back:"Atrás",cancel:"Cancelar",success:"Proyecto enviado a moderación",invalidLink:"Introduce un enlace válido de Telegram.",invalidContract:"Introduce el contrato con formato AA-000000.",failed:"No se pudo crear el proyecto",busy:"Creando proyecto…",created:"Proyecto creado y enviado a moderación."},
+    it:{createBtn:"Crea",title:"Crea progetto",roleStep:"Passaggio 1 di 3 · Scegli il ruolo",serviceStep:"Passaggio 2 di 3 · Scegli il tipo di risorsa",linkStep:"Passaggio 3 di 3 · Inserisci il link",partnerStep:"Passaggio 2 di 2 · Inserisci il contratto",sell:"💰 Voglio vendere traffico",buy:"📢 Voglio acquistare traffico",partner:"🤝 Partner",bot:"🤖 Bot",channel:"📣 Canale",linkLabel:"Link della risorsa Telegram",linkPh:"https://t.me/username o @username",linkHelp:"Inserisci il link del bot o del canale come nel bot Telegram.",contractLabel:"Numero del contratto",contractPh:"AA-000000",contractHelp:"Formato: due lettere latine, trattino e sei cifre.",submit:"Crea progetto",back:"Indietro",cancel:"Annulla",success:"Progetto inviato alla moderazione",invalidLink:"Inserisci un link Telegram valido.",invalidContract:"Inserisci il contratto nel formato AA-000000.",failed:"Impossibile creare il progetto",busy:"Creazione progetto…",created:"Progetto creato e inviato alla moderazione."},
+    pt:{createBtn:"Criar",title:"Criar projeto",roleStep:"Etapa 1 de 3 · Escolha a função",serviceStep:"Etapa 2 de 3 · Escolha o tipo de recurso",linkStep:"Etapa 3 de 3 · Adicione o link",partnerStep:"Etapa 2 de 2 · Informe o contrato",sell:"💰 Quero vender tráfego",buy:"📢 Quero comprar tráfego",partner:"🤝 Parceiro",bot:"🤖 Bot",channel:"📣 Canal",linkLabel:"Link do recurso do Telegram",linkPh:"https://t.me/username ou @username",linkHelp:"Informe o link do bot ou canal como no bot do Telegram.",contractLabel:"Número do contrato",contractPh:"AA-000000",contractHelp:"Formato: duas letras latinas, hífen e seis dígitos.",submit:"Criar projeto",back:"Voltar",cancel:"Cancelar",success:"Projeto enviado para moderação",invalidLink:"Informe um link válido do Telegram.",invalidContract:"Informe o contrato no formato AA-000000.",failed:"Não foi possível criar o projeto",busy:"Criando projeto…",created:"Projeto criado e enviado para moderação."},
+    "pt-BR":{createBtn:"Criar",title:"Criar projeto",roleStep:"Etapa 1 de 3 · Escolha a função",serviceStep:"Etapa 2 de 3 · Escolha o tipo de recurso",linkStep:"Etapa 3 de 3 · Adicione o link",partnerStep:"Etapa 2 de 2 · Informe o contrato",sell:"💰 Quero vender tráfego",buy:"📢 Quero comprar tráfego",partner:"🤝 Parceiro",bot:"🤖 Bot",channel:"📣 Canal",linkLabel:"Link do recurso do Telegram",linkPh:"https://t.me/username ou @username",linkHelp:"Informe o link do bot ou canal como no bot do Telegram.",contractLabel:"Número do contrato",contractPh:"AA-000000",contractHelp:"Formato: duas letras latinas, hífen e seis dígitos.",submit:"Criar projeto",back:"Voltar",cancel:"Cancelar",success:"Projeto enviado para moderação",invalidLink:"Informe um link válido do Telegram.",invalidContract:"Informe o contrato no formato AA-000000.",failed:"Não foi possível criar o projeto",busy:"Criando projeto…",created:"Projeto criado e enviado para moderação."},
+    tr:{createBtn:"Oluştur",title:"Proje oluştur",roleStep:"1/3 · Rolünüzü seçin",serviceStep:"2/3 · Kaynak türünü seçin",linkStep:"3/3 · Bağlantıyı ekleyin",partnerStep:"2/2 · Sözleşme numarasını girin",sell:"💰 Trafik satmak istiyorum",buy:"📢 Trafik satın almak istiyorum",partner:"🤝 Partner",bot:"🤖 Bot",channel:"📣 Kanal",linkLabel:"Telegram kaynak bağlantısı",linkPh:"https://t.me/username veya @username",linkHelp:"Telegram botundaki gibi bot veya kanal bağlantısını girin.",contractLabel:"Sözleşme numarası",contractPh:"AA-000000",contractHelp:"Biçim: iki Latin harfi, tire ve altı rakam.",submit:"Proje oluştur",back:"Geri",cancel:"İptal",success:"Proje moderasyona gönderildi",invalidLink:"Geçerli bir Telegram bağlantısı girin.",invalidContract:"AA-000000 biçiminde sözleşme girin.",failed:"Proje oluşturulamadı",busy:"Proje oluşturuluyor…",created:"Proje oluşturuldu ve moderasyona gönderildi."},
+    id:{createBtn:"Buat",title:"Buat proyek",roleStep:"Langkah 1 dari 3 · Pilih peran",serviceStep:"Langkah 2 dari 3 · Pilih jenis sumber",linkStep:"Langkah 3 dari 3 · Tambahkan tautan",partnerStep:"Langkah 2 dari 2 · Masukkan nomor kontrak",sell:"💰 Saya ingin menjual trafik",buy:"📢 Saya ingin membeli trafik",partner:"🤝 Mitra",bot:"🤖 Bot",channel:"📣 Kanal",linkLabel:"Tautan sumber Telegram",linkPh:"https://t.me/username atau @username",linkHelp:"Masukkan tautan bot atau kanal seperti di bot Telegram.",contractLabel:"Nomor kontrak",contractPh:"AA-000000",contractHelp:"Format: dua huruf Latin, tanda hubung, enam angka.",submit:"Buat proyek",back:"Kembali",cancel:"Batal",success:"Proyek dikirim untuk moderasi",invalidLink:"Masukkan tautan Telegram yang valid.",invalidContract:"Masukkan kontrak dengan format AA-000000.",failed:"Proyek gagal dibuat",busy:"Membuat proyek…",created:"Proyek dibuat dan dikirim untuk moderasi."},
+    ar:{createBtn:"إنشاء",title:"إنشاء مشروع",roleStep:"الخطوة 1 من 3 · اختر الدور",serviceStep:"الخطوة 2 من 3 · اختر نوع المورد",linkStep:"الخطوة 3 من 3 · أضف الرابط",partnerStep:"الخطوة 2 من 2 · أدخل رقم العقد",sell:"💰 أريد بيع الزيارات",buy:"📢 أريد شراء الزيارات",partner:"🤝 شريك",bot:"🤖 بوت",channel:"📣 قناة",linkLabel:"رابط مورد Telegram",linkPh:"https://t.me/username أو @username",linkHelp:"أدخل رابط البوت أو القناة كما في بوت Telegram.",contractLabel:"رقم العقد",contractPh:"AA-000000",contractHelp:"التنسيق: حرفان لاتينيان وشرطة وستة أرقام.",submit:"إنشاء المشروع",back:"رجوع",cancel:"إلغاء",success:"تم إرسال المشروع للمراجعة",invalidLink:"أدخل رابط Telegram صالحًا.",invalidContract:"أدخل العقد بالتنسيق AA-000000.",failed:"تعذر إنشاء المشروع",busy:"جارٍ إنشاء المشروع…",created:"تم إنشاء المشروع وإرساله للمراجعة."},
+    zh:{createBtn:"创建",title:"创建项目",roleStep:"第 1 步，共 3 步 · 选择角色",serviceStep:"第 2 步，共 3 步 · 选择资源类型",linkStep:"第 3 步，共 3 步 · 添加链接",partnerStep:"第 2 步，共 2 步 · 输入合同编号",sell:"💰 我要出售流量",buy:"📢 我要购买流量",partner:"🤝 合作伙伴",bot:"🤖 机器人",channel:"📣 频道",linkLabel:"Telegram 资源链接",linkPh:"https://t.me/username 或 @username",linkHelp:"像 Telegram 机器人中一样输入机器人或频道链接。",contractLabel:"合同编号",contractPh:"AA-000000",contractHelp:"格式：两个英文字母、连字符和六位数字。",submit:"创建项目",back:"返回",cancel:"取消",success:"项目已提交审核",invalidLink:"请输入有效的 Telegram 链接。",invalidContract:"请输入 AA-000000 格式的合同编号。",failed:"无法创建项目",busy:"正在创建项目…",created:"项目已创建并提交审核。"},
+    ja:{createBtn:"作成",title:"プロジェクト作成",roleStep:"ステップ 1/3 · 役割を選択",serviceStep:"ステップ 2/3 · リソースタイプを選択",linkStep:"ステップ 3/3 · リンクを入力",partnerStep:"ステップ 2/2 · 契約番号を入力",sell:"💰 トラフィックを販売する",buy:"📢 トラフィックを購入する",partner:"🤝 パートナー",bot:"🤖 ボット",channel:"📣 チャンネル",linkLabel:"Telegram リソースのリンク",linkPh:"https://t.me/username または @username",linkHelp:"Telegram ボットと同じようにボットまたはチャンネルのリンクを入力してください。",contractLabel:"契約番号",contractPh:"AA-000000",contractHelp:"形式：英字2文字、ハイフン、数字6桁。",submit:"プロジェクトを作成",back:"戻る",cancel:"キャンセル",success:"プロジェクトを審査に送信しました",invalidLink:"有効な Telegram リンクを入力してください。",invalidContract:"AA-000000 形式の契約番号を入力してください。",failed:"プロジェクトを作成できませんでした",busy:"作成中…",created:"プロジェクトを作成し、審査に送信しました。"},
+    ko:{createBtn:"만들기",title:"프로젝트 만들기",roleStep:"1/3 단계 · 역할 선택",serviceStep:"2/3 단계 · 리소스 유형 선택",linkStep:"3/3 단계 · 링크 입력",partnerStep:"2/2 단계 · 계약 번호 입력",sell:"💰 트래픽 판매",buy:"📢 트래픽 구매",partner:"🤝 파트너",bot:"🤖 봇",channel:"📣 채널",linkLabel:"Telegram 리소스 링크",linkPh:"https://t.me/username 또는 @username",linkHelp:"Telegram 봇과 동일하게 봇 또는 채널 링크를 입력하세요.",contractLabel:"계약 번호",contractPh:"AA-000000",contractHelp:"형식: 영문자 2개, 하이픈, 숫자 6개.",submit:"프로젝트 만들기",back:"뒤로",cancel:"취소",success:"프로젝트가 검토를 위해 제출되었습니다",invalidLink:"올바른 Telegram 링크를 입력하세요.",invalidContract:"AA-000000 형식의 계약 번호를 입력하세요.",failed:"프로젝트를 만들 수 없습니다",busy:"프로젝트 생성 중…",created:"프로젝트가 생성되어 검토를 위해 제출되었습니다."}
+  };
+  let createDraft={step:"role",role:"monetize",resource_type:"bot"};
+  function ct(){return CREATE_I18N[state.lang]||CREATE_I18N.en}
+  function escCreate(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+  function setText(id,value){const el=document.getElementById(id);if(el)el.textContent=value}
+  function updateCreateButtonLabel(){const el=document.getElementById("projects-create-label");if(el)el.textContent="＋ "+ct().createBtn}
+  window.updateCreateButtonLabel=updateCreateButtonLabel;
+  function renderCreateProject(){
+    updateCreateButtonLabel();
+    const d=ct(), box=document.getElementById("create-project-content");
+    if(!box)return;
+    setText("create-project-title",d.title);
+    let step="",body="";
+    if(createDraft.step==="role"){
+      step=d.roleStep;
+      body='<div class="create-choice-list">'+
+        '<button type="button" class="btn create-choice" data-create-role="monetize"><span class="choice-icon">💰</span><span>'+escCreate(d.sell)+'</span></button>'+
+        '<button type="button" class="btn create-choice" data-create-role="advertiser"><span class="choice-icon">📢</span><span>'+escCreate(d.buy)+'</span></button>'+
+        '<button type="button" class="btn create-choice" data-create-role="partner"><span class="choice-icon">🤝</span><span>'+escCreate(d.partner)+'</span></button></div>';
+    }else if(createDraft.step==="service"){
+      step=d.serviceStep;
+      const opts=createDraft.role==="advertiser"?[['channel',d.channel],['bot',d.bot]]:[['bot',d.bot],['channel',d.channel]];
+      body='<div class="create-choice-list">'+opts.map(x=>'<button type="button" class="btn create-choice" data-create-type="'+x[0]+'"><span class="choice-icon">'+(x[0]==="bot"?'🤖':'📣')+'</span><span>'+escCreate(x[1])+'</span></button>').join('')+'</div>';
+    }else if(createDraft.step==="link"){
+      step=d.linkStep;
+      body='<div class="create-field"><label for="create-project-link">'+escCreate(d.linkLabel)+'</label><input id="create-project-link" type="text" autocomplete="url" placeholder="'+escCreate(d.linkPh)+'"><div class="create-help">'+escCreate(d.linkHelp)+'</div></div><button type="button" class="btn primary wide create-submit" id="create-project-submit">'+escCreate(d.submit)+'</button>';
+    }else{
+      step=d.partnerStep;
+      body='<div class="create-field"><label for="create-project-contract">'+escCreate(d.contractLabel)+'</label><input id="create-project-contract" type="text" maxlength="9" autocomplete="off" placeholder="'+escCreate(d.contractPh)+'"><div class="create-help">'+escCreate(d.contractHelp)+'</div></div><button type="button" class="btn primary wide create-submit" id="create-project-submit">'+escCreate(d.submit)+'</button>';
+    }
+    box.innerHTML=body;
+    setText("create-project-step",step);
+    setText("create-project-back",d.back);
+    setText("create-project-cancel",d.cancel);
+    const back=document.getElementById("create-project-back");
+    if(back)back.style.visibility=createDraft.step==="role"?"hidden":"visible";
+    box.querySelectorAll("[data-create-role]").forEach(b=>b.onclick=()=>{
+      createDraft.role=b.getAttribute("data-create-role");
+      createDraft.step=createDraft.role==="partner"?"partner":"service";
+      renderCreateProject();
+    });
+    box.querySelectorAll("[data-create-type]").forEach(b=>b.onclick=()=>{
+      createDraft.resource_type=b.getAttribute("data-create-type");
+      createDraft.step="link";renderCreateProject();
+    });
+    const submit=document.getElementById("create-project-submit");
+    if(submit)submit.onclick=submitCreateProject;
+  }
+  window.openCreateProject=function(){
+    createDraft={step:"role",role:"monetize",resource_type:"bot"};
+    renderCreateProject();show("create-project");
+  };
+  window.createProjectBack=function(){
+    if(createDraft.step==="service"||createDraft.step==="partner"){createDraft.step="role"}
+    else if(createDraft.step==="link"){createDraft.step="service"}
+    renderCreateProject();
+  };
+  window.cancelCreateProject=function(){show("projects");loadProjects()};
+  async function submitCreateProject(){
+    const d=ct(), submit=document.getElementById("create-project-submit");
+    let payload={action:"create",user_id:USER_ID,role:createDraft.role};
+    if(createDraft.step==="partner"){
+      const contract=(document.getElementById("create-project-contract")?.value||"").trim().toUpperCase();
+      if(!/^[A-Z]{2}-\d{6}$/.test(contract)){alert(d.invalidContract);return}
+      payload.contract_number=contract;
+    }else{
+      const link=(document.getElementById("create-project-link")?.value||"").trim();
+      if(!link||!(/^(?:https?:\/\/)?t\.me\/[A-Za-z0-9_]+(?:[/?#].*)?$/.test(link)||/^@[A-Za-z0-9_]{4,}$/.test(link)||/^[A-Za-z0-9_]{4,}$/.test(link))){alert(d.invalidLink);return}
+      payload.resource_type=createDraft.resource_type;
+      payload.resource_link=link;
+    }
+    if(!USER_ID){alert("Telegram user is not authorized");return}
+    if(submit){submit.disabled=true;submit.textContent=d.busy}
+    try{
+      const result=await apiPost("/api/miniapp/projects",payload,25000);
+      if(!result||!result.ok)throw new Error((result&&(result.message||result.error))||d.failed);
+      alert(d.created);
+      show("projects");await loadProjects();
+    }catch(e){
+      alert(String((e&&e.message)||d.failed));
+      if(submit){submit.disabled=false;submit.textContent=d.submit}
+    }
+  }
+  document.addEventListener("DOMContentLoaded",updateCreateButtonLabel);
+  updateCreateButtonLabel();
+})();
+</script>
+
 </body>
 
 
