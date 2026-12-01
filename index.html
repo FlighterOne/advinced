@@ -2654,17 +2654,15 @@ function parseLocationRoute(){
     }else{
       screen="support";
     }
-
-  // privacy/*
-  if(head==="privacy"){
+  }
+  // privacy/*  (публичный раздел)
+  if(head==="privacy"||head==="policy"){
     const sub=(segs[1]||"policy");
     if(sub==="terms"||sub==="agreement"||sub==="user-agreement") screen="user-agreement";
     else if(sub==="consent-pd"||sub==="consent"||sub==="pd") screen="consent-pd";
     else if(sub==="consent-marketing"||sub==="marketing") screen="consent-marketing";
     else if(sub==="requisites"||sub==="ops"||sub==="operator") screen="requisites";
     else screen="privacy-policy";
-  }
-
   }
   // advanced = collaborate (ads), optional /advanced/work
   if(head==="advanced"||head==="collaborate"||head==="hire"){
@@ -2746,10 +2744,15 @@ function applyRouteFromLocation(opts){
     }
     // сайт без сессии: deep link → login (политики /privacy/* — публичные)
     const __publicScreens=["privacy-policy","user-agreement","consent-pd","consent-marketing","requisites","login"];
-    if(!isTelegramMiniApp() && !USER_ID && !hasValidWebSessionLocal() && __publicScreens.indexOf(r.screen)<0){
+    const __pathPublic=(()=>{try{const p=String(r.path||location.pathname||"").toLowerCase();return p.indexOf("/privacy")>=0||p.indexOf("/policy")>=0;}catch(e){return false;}})();
+    if(!isTelegramMiniApp() && !USER_ID && !hasValidWebSessionLocal() && __publicScreens.indexOf(r.screen)<0 && !__pathPublic){
       saveIntendedRoute(r.path||currentPathForIntent());
       showLoginOverlay();
       return;
+    }
+    if(__pathPublic && __publicScreens.indexOf(r.screen)<0){
+      // /privacy без подпути
+      r.screen="privacy-policy";
     }
     if(r.screen==="login"){
       show("main", false);
@@ -3647,9 +3650,19 @@ async function renderSnippetFileStep(pid, alreadyInstalled){
       };
     }
     document.getElementById("snip-check").onclick=async()=>{
-      const rr=await apiPost("/api/miniapp/project/"+pid+"/snippet",{user_id:USER_ID,action:"install"});
-      if(rr&&rr.ok){ state.snippetFlow.active=false; openProject(pid); }
-      else alert((rr&&(rr.message||rr.error))||"error");
+      const btn=document.getElementById("snip-check");
+      if(btn){ btn.disabled=true; btn.textContent=(t("loading")||"…"); }
+      try{
+        const rr=await apiPost("/api/miniapp/project/"+pid+"/snippet",{user_id:USER_ID,action:"verify"});
+        if(rr&&rr.ok){ state.snippetFlow.active=false; openProject(pid); }
+        else {
+          alert((rr&&(rr.message||rr.error))||"Нет связи с API. Запустите клиентского бота со сниппетом.");
+          if(btn){ btn.disabled=false; btn.textContent=(t("snippet_check")||"Проверить"); }
+        }
+      }catch(e){
+        alert(String(e.message||e));
+        if(btn){ btn.disabled=false; btn.textContent=(t("snippet_check")||"Проверить"); }
+      }
     };
   }catch(e){
     body.innerHTML='<div class="muted">'+panelEsc(e.message||e)+'</div>';
@@ -5312,6 +5325,18 @@ try{wireSupport()}catch(e){console.warn(e)}
     }
 
     // Сайт или PWA (экран Домой) — одинаковая авторизация через Telegram Login.
+    // Публичные маршруты /privacy/* — сразу показываем без ожидания API/логина
+    try{
+      const pr = (typeof parseLocationRoute==="function") ? parseLocationRoute() : null;
+      const pub = ["privacy-policy","user-agreement","consent-pd","consent-marketing","requisites"];
+      if(pr && pub.indexOf(pr.screen)>=0){
+        __isMiniApp=false;
+        try{hideLoginOverlay()}catch(e){}
+        try{show(pr.screen, false)}catch(e){}
+        try{document.documentElement.setAttribute("data-legal","1")}catch(e){}
+        // не блокируем: дальше boot может догрузить тему/язык если сессия есть
+      }
+    }catch(e){}
     __isMiniApp=false;
     const sess=loadWebSession();
 
@@ -5679,17 +5704,26 @@ try{bindMainMenu()}catch(e){console.warn(e)}
 
 // Deep link after boot
 (function routeBoot(){
+  function isPublicPath(p){
+    try{
+      p=String(p||"").toLowerCase();
+      return p.indexOf("/privacy")>=0 || p.indexOf("/policy")>=0 || p.indexOf("/terms")>=0 || p.indexOf("/requisites")>=0;
+    }catch(e){return false}
+  }
   function run(){
     try{
       const redir = sessionStorage.getItem("advinced_spa_redirect");
       if(redir){
         sessionStorage.removeItem("advinced_spa_redirect");
-        // не /login — сохранить как intended
         try{
-          if(redir && !/\/login\/?$/.test(redir)) saveIntendedRoute(redir);
+          // публичные страницы не уводим в login-intended
+          if(redir && !/\/login\/?$/.test(redir) && !isPublicPath(redir)) saveIntendedRoute(redir);
         }catch(e){}
         history.replaceState({}, "", redir);
       }
+    }catch(e){}
+    try{
+      applyRouteFromLocation({fromBoot:true});
     }catch(e){}
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", run);

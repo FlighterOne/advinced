@@ -15,7 +15,7 @@
   var base = "/";
   if(parts.length){
     // keep first segment as possible repo base only if not a route keyword
-    var known = {home:1,balance:1,projects:1,project:1,settings:1,lang:1,theme:1,profile:1,support:1,help:1,panel:1,admin:1,collaborate:1,hire:1,job:1,deposit:1,withdraw:1,chat:1};
+    var known = {home:1,login:1,advanced:1,languages:1,language:1,balance:1,projects:1,project:1,settings:1,lang:1,theme:1,profile:1,support:1,help:1,panel:1,admin:1,collaborate:1,hire:1,job:1,deposit:1,withdraw:1,chat:1,privacy:1,policy:1,terms:1,requisites:1,"consent-pd":1,"consent-marketing":1,agreement:1};
     if(!known[parts[0].toLowerCase()]){
       base = "/" + parts[0] + "/";
     }
