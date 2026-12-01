@@ -909,11 +909,72 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
   font-size:13px!important;
   font-weight:600;
   border-radius:10px;
-  margin-top:6px;
+  margin-top:14px;
   align-self:flex-start;
   display:inline-flex!important;
   align-items:center;
   justify-content:center;
+  white-space:nowrap;
+  line-height:1;
+}
+#screen-project-create .section-title{
+  margin:0 0 10px;
+  font-size:1.05rem;
+  font-weight:700;
+}
+#pc-body{max-width:100%;margin-bottom:8px}
+#pc-body .muted{margin:0 0 12px;font-size:14px;line-height:1.4;color:var(--text2)}
+#pc-actions{display:flex;flex-direction:column;gap:10px}
+#pc-actions .btn{width:100%}
+#pc-link,#pc-contract{
+  width:100%;box-sizing:border-box;
+  min-height:48px;padding:12px 14px;
+  border-radius:var(--radius);
+  border:1px solid var(--line);
+  background:var(--surface);color:var(--text);
+  font-size:15px;margin-bottom:4px;
+}
+.snip-wrap{display:flex;flex-direction:column;gap:12px;max-width:100%}
+.snip-instr-block{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:12px 14px;
+  box-shadow:var(--shadow);
+}
+.snip-instr-block .snip-instr-title{
+  font-size:13px;font-weight:700;color:var(--text);margin:0 0 8px;
+}
+.snip-instr-block .snip-instr-body{
+  font-size:13px;color:var(--text2);line-height:1.45;
+  white-space:pre-wrap;word-break:break-word;
+}
+.snip-file-row{
+  display:flex;align-items:center;gap:12px;
+  width:100%;box-sizing:border-box;
+  min-height:56px;padding:10px 12px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+}
+.snip-file-ico{
+  width:40px;height:40px;border-radius:10px;flex-shrink:0;
+  background:var(--brand-soft);color:var(--brand);
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:800;letter-spacing:.02em;
+}
+.snip-file-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.snip-file-meta .n{
+  font-size:14px;font-weight:600;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.snip-file-meta .s{font-size:12px;color:var(--hint)}
+.snip-file-dl{
+  flex:0 0 auto;
+  min-height:36px!important;height:36px;
+  padding:0 14px!important;width:auto!important;
+  font-size:13px!important;border-radius:10px;
   white-space:nowrap;
 }
 #screen-project-create .section-title{margin-bottom:12px}
@@ -1787,7 +1848,37 @@ function baseI18n(o){return Object.assign({
   ref_stat_refs:"Рефералов",
   ref_stat_10d:"За 10 дней",
   ref_stat_earned:"Заработано",
-  promo_code_label:"Промокод"
+  promo_code_label:"Промокод",
+  create_role_title:"Создание проекта",
+  create_role_hint:"Выберите тип сотрудничества",
+  create_role_monetize:"Я хочу продавать трафик",
+  create_role_advertiser:"Я хочу купить трафик",
+  create_role_partner:"Партнёр",
+  create_service_title:"Тип ресурса",
+  create_service_hint:"Выберите тип ресурса",
+  create_type_bot:"Бот",
+  create_type_channel:"Канал",
+  create_kind_bot:"бота",
+  create_kind_channel:"канала",
+  create_send_link_title:"Ссылка на ресурс",
+  create_send_link:"Отправьте ссылку на {kind}",
+  create_invalid_link:"Некорректная ссылка. Пример: https://t.me/name или @name",
+  create_partner_contract:"Введите номер договора формата AA-000000",
+  create_partner_invalid:"Неверный формат. Пример: AA-000000",
+  create_partner_sent:"Заявка отправлена на рассмотрение",
+  create_submit:"Отправить",
+  create_success:"Проект отправлен на модерацию",
+  btn_create_project:"Создать",
+  snippet_download:"Скачать",
+  snippet_instruction:"Инструкция",
+  snippet_mark:"Я установил сниппет",
+  snippet_check:"Проверить",
+  snippet_reset:"Сбросить статус",
+  snippet_pick_lang:"Выберите язык бота",
+  snippet_pick_lib:"Выберите библиотеку",
+  snippet_installed:"Сниппет установлен",
+  snippet_file:"Файл сниппета",
+  submit:"Отправить"
 },o||{})}
 const I18N={
 ru:baseI18n({mod_tickets:"Обращения",mod_tickets_empty:"Заявок на рассмотрении нет",analytics_ads:"Реклама",ads_tab_stats:"Статистика",ads_tab_partners:"Партнёры",ads_invited_total:"Приглашено партнёрами всего",ads_pay1_total:"1-степенные платежи",ads_pay1_10d:"1-степенные за 10 дн.",ads_pay2_total:"2-степенные платежи",ads_pay2_10d:"2-степенные за 10 дн.",ads_spend_total:"Потрачено на рекламу всего",ads_spend_1:"Траты на 1-степенные",ads_spend_2:"Траты на 2-степенные",ads_default_level_label:"Уровень партнёров по умолчанию",ads_level:"Уровень",ads_refs_total:"Рефералов",no_partners:"Нет партнёров с промокодом",no_messages:"Нет сообщений",send:"Отправить",support_msg_ph:"Сообщение…",staff_label:"Сотрудник",download_excel:"Скачать Excel",snippet_pick_lang:"Выберите язык бота",snippet_pick_lib:"Выберите библиотеку",snippet_download:"Скачать файл",snippet_instruction:"Инструкция",cancel:"Отмена",an_all_period:"За весь период",an_period:"Период",an_revenue:"Оборот и выручка",an_other:"Другое",an_total:"всего",an_rev_detail:"Пополнения и выводы",an_net:"Итого",an_gross:"Валовая прибыль",an_operating:"Операционная прибыль (−20%)",an_net_usn:"Чистая прибыль (−15% УСН)",snippet_installed:"Сниппет установлен",snippet_not_installed:"Сниппет не установлен",snippet_reset:"Сбросить статус",snippet_mark:"Отметить установленным",snippet_hint_ok:"Файл сниппета уже отмечен как установленный.",snippet_hint_get:"Получите файл сниппета в Telegram-боте, вставьте в своего бота, затем отметьте установку.",staff_show_all:"Все сотрудники",staff_all:"Все сотрудники",mod_queue_empty:"Заявок на рассмотрении нет",method_sbp:"SBP",method_crypto:"Криптовалюта",method_stars:"Telegram звёзды",mod_sell:"Продажа",mod_buy:"Покупка",mod_tx:"Транзакции",an_expenses:"Расходы",an_income:"Доходы",an_projects:"Проекты",approve:"Одобрить",reject:"Отклонить",empty:"Нет заявок",btn_snippet:"Сниппет",btn_delete:"Удалить",btn_start:"Запустить",btn_stop:"Остановить",proj_err_moderation:"Проект на модерации",proj_err_rejected:"Проект отклонён",proj_err_snippet:"Сниппет не установлен",err_not_channel_admin:"Бот не в администраторах канала",admin_ok:"В админах",admin_no:"Не в админах",admin_unk:"Админ статус",confirm_delete:"Удалить проект?",staff_change_role:"Изменить роль",staff_set_balance:"Изменить баланс",staff_new_balance:"Новый баланс",staff_balance_now:"Баланс сейчас",staff_invalid_balance:"Введите число",staff_ban:"Заблокировать",staff_unban:"Разблокировать",staff_ban_reason:"Причина",staff_ban_days:"Срок (дней)",staff_ban_forever:"Навсегда",staff_ban_reason_required:"Укажите причину",staff_ban_until:"До",staff_remove_role:"Снять с должности",staff_add:"Добавить",staff_apps:"Заявки",staff_enter_id:"ID пользователя",staff_search:"Найти",staff_not_found:"Пользователь не найден",staff_invalid_id:"Введите числовой ID",staff_apps_empty:"Нет заявок",staff_no_rights:"Недостаточно прав",insufficient_rights:"У вас недостаточно прав для этой функции",staff_mandatory:"Обязательный пользователь",role_partner:"Партнер",role_corp:"Корп",role_intern:"Стажер",role_mod:"Модер",role_admin:"Админ",role_owner:"Владелец",logout:"Выйти",ref_my_code:"Мой реферальный код",save:"Сохранить",apply:"Применить",ref_stats_line:"Уровень: {level} · Рефералов: {total} · За 10 дней: {d10} · Заработано: {earn} ₽",ref_stat_level:"Уровень",ref_stat_refs:"Рефералов",ref_stat_10d:"За 10 дней",ref_stat_earned:"Заработано",ref_apply_title:"Применить промокод",back:"Назад",balance:"Баланс",settings:"Настройки",projects:"Проекты",help:"Помощь",support:"Поддержка",panel:"Панель",
@@ -1803,7 +1894,35 @@ support_manager:"Менеджер",support_bot:"Бот",support_email:"Почт�
 staff:"Сотрудники",mod_sell:"Продажа",mod_buy:"Покупка",mod_tx:"Транзакции",analytics:"Аналитика",an_expenses:"Расходы",an_income:"Доходы",an_projects:"Проекты",approve:"Одобрить",reject:"Отклонить",staff_mandatory:"Обязательный пользователь",staff_add:"Добавить",staff_apps:"Заявки",staff_enter_id:"ID пользователя",staff_search:"Найти",staff_not_found:"Пользователь не найден",staff_invalid_id:"Введите числовой ID",staff_apps_empty:"Нет заявок",staff_no_rights:"Недостаточно прав",role_partner:"Партнер",role_corp:"Корп",role_intern:"Стажер",role_mod:"Модер",role_admin:"Админ",role_owner:"Владелец",empty:"Нет данных",
 prev:"Назад",next:"Вперёд",
 roles:{user:"Пользователь",partner:"Партнер",corp:"Корпоративный",intern:"Стажер",mod:"Модератор",admin:"Админ",owner:"Владелец"},collab_work_hint:"<strong>Модератор</strong><br><br>• Зарплата: <strong>25$ / 12 ч</strong><br>• Требуется: <strong>3 смены в неделю</strong><br><br><strong>Стажировка</strong><br><br>• Период: <strong>1 месяц</strong><br>• Смена стажёра: <strong>6 ч</strong><br>• Оплата за смену стажёра: <strong>10$</strong><br><br><strong>Обязанности</strong><br><br>• Модерация объявлений<br>• Модерация жалоб<br>• Модерация обращений в поддержку<br>• Аналитика (просмотр)<br>• Рабочий центр / смены<br>• Контроль смен (только просмотр)"}),
-en:baseI18n({mod_tickets:"Appeals",mod_tickets_empty:"No open tickets",analytics_ads:"Advertising",ads_tab_stats:"Stats",ads_tab_partners:"Partners",ads_invited_total:"Invited by partners total",ads_pay1_total:"Tier-1 payments",ads_pay1_10d:"Tier-1 last 10d",ads_pay2_total:"Tier-2 payments",ads_pay2_10d:"Tier-2 last 10d",ads_spend_total:"Ad spend total",ads_spend_1:"Tier-1 spend",ads_spend_2:"Tier-2 spend",ads_default_level_label:"Default partner level",ads_level:"Level",ads_refs_total:"Referrals",no_partners:"No partners with promo",no_messages:"No messages",send:"Send",support_msg_ph:"Message…",staff_label:"Staff",download_excel:"Download Excel",snippet_pick_lang:"Choose bot language",snippet_pick_lib:"Choose library",snippet_download:"Download file",snippet_instruction:"Instructions",cancel:"Cancel",an_all_period:"All time",an_period:"Period",an_revenue:"Turnover & revenue",an_other:"Other",an_total:"total",an_rev_detail:"Deposits and withdrawals",an_net:"Net",an_gross:"Gross profit",an_operating:"Operating profit (−20%)",an_net_usn:"Net profit (−15% STS)",snippet_installed:"Snippet installed",snippet_not_installed:"Snippet not installed",snippet_reset:"Reset status",snippet_mark:"Mark as installed",snippet_hint_ok:"Snippet is marked as installed.",snippet_hint_get:"Get the snippet file in the Telegram bot, add it to your bot, then mark as installed.",staff_show_all:"All staff",staff_all:"All staff",mod_queue_empty:"No applications under review",method_sbp:"SBP",method_crypto:"Cryptocurrency",method_stars:"Telegram Stars",mod_sell:"Sales",mod_buy:"Purchases",mod_tx:"Transactions",an_expenses:"Expenses",an_income:"Income",an_projects:"Projects",approve:"Approve",reject:"Reject",empty:"No applications",btn_snippet:"Snippet",btn_delete:"Delete",btn_start:"Start",btn_stop:"Stop",proj_err_moderation:"Project under review",proj_err_rejected:"Project rejected",proj_err_snippet:"Snippet not installed",err_not_channel_admin:"Bot is not a channel admin",admin_ok:"Is admin",admin_no:"Not admin",admin_unk:"Admin status",confirm_delete:"Delete project?",staff_change_role:"Change role",staff_set_balance:"Change balance",staff_new_balance:"New balance",staff_balance_now:"Current balance",staff_invalid_balance:"Enter a number",staff_ban:"Block",staff_unban:"Unblock",staff_ban_reason:"Reason",staff_ban_days:"Duration (days)",staff_ban_forever:"Forever",staff_ban_reason_required:"Enter a reason",staff_ban_until:"Until",staff_remove_role:"Remove role",staff_add:"Add",staff_apps:"Applications",staff_enter_id:"User ID",staff_search:"Search",staff_not_found:"User not found",staff_invalid_id:"Enter a numeric ID",staff_apps_empty:"No applications",staff_no_rights:"Insufficient rights",insufficient_rights:"You do not have enough permissions for this action",staff_mandatory:"Mandatory user",role_partner:"Partner",role_corp:"Corporate",role_intern:"Intern",role_mod:"Moderator",role_admin:"Admin",role_owner:"Owner",logout:"Log out",ref_my_code:"My referral code",save:"Save",apply:"Apply",ref_stats_line:"Level: {level} · Refs: {total} · 10d: {d10} · Earned: {earn} ₽",ref_apply_title:"Apply promo code",back:"Back",balance:"Balance",settings:"Settings",projects:"Projects",help:"Help",support:"Support",panel:"Panel",
+en:baseI18n({
+  create_role_title:"Create project",
+  create_role_hint:"Choose partnership type",
+  create_role_monetize:"I want to sell traffic",
+  create_role_advertiser:"I want to buy traffic",
+  create_role_partner:"Partner",
+  create_service_title:"Resource type",
+  create_service_hint:"Choose resource type",
+  create_type_bot:"Bot",
+  create_type_channel:"Channel",
+  create_kind_bot:"bot",
+  create_kind_channel:"channel",
+  create_send_link_title:"Resource link",
+  create_send_link:"Send a link to your {kind}",
+  create_invalid_link:"Invalid link. Example: https://t.me/name or @name",
+  create_partner_contract:"Enter contract number AA-000000",
+  create_partner_invalid:"Invalid format. Example: AA-000000",
+  create_success:"Project submitted for review",
+  btn_create_project:"Create",
+  snippet_download:"Download",
+  snippet_instruction:"Instructions",
+  snippet_check:"Verify",
+  snippet_reset:"Reset status",
+  snippet_pick_lang:"Choose bot language",
+  snippet_pick_lib:"Choose library",
+  snippet_installed:"Snippet installed",
+  snippet_file:"Snippet file",
+  submit:"Submit",
+mod_tickets:"Appeals",mod_tickets_empty:"No open tickets",analytics_ads:"Advertising",ads_tab_stats:"Stats",ads_tab_partners:"Partners",ads_invited_total:"Invited by partners total",ads_pay1_total:"Tier-1 payments",ads_pay1_10d:"Tier-1 last 10d",ads_pay2_total:"Tier-2 payments",ads_pay2_10d:"Tier-2 last 10d",ads_spend_total:"Ad spend total",ads_spend_1:"Tier-1 spend",ads_spend_2:"Tier-2 spend",ads_default_level_label:"Default partner level",ads_level:"Level",ads_refs_total:"Referrals",no_partners:"No partners with promo",no_messages:"No messages",send:"Send",support_msg_ph:"Message…",staff_label:"Staff",download_excel:"Download Excel",snippet_pick_lang:"Choose bot language",snippet_pick_lib:"Choose library",snippet_download:"Download file",snippet_instruction:"Instructions",cancel:"Cancel",an_all_period:"All time",an_period:"Period",an_revenue:"Turnover & revenue",an_other:"Other",an_total:"total",an_rev_detail:"Deposits and withdrawals",an_net:"Net",an_gross:"Gross profit",an_operating:"Operating profit (−20%)",an_net_usn:"Net profit (−15% STS)",snippet_installed:"Snippet installed",snippet_not_installed:"Snippet not installed",snippet_reset:"Reset status",snippet_mark:"Mark as installed",snippet_hint_ok:"Snippet is marked as installed.",snippet_hint_get:"Get the snippet file in the Telegram bot, add it to your bot, then mark as installed.",staff_show_all:"All staff",staff_all:"All staff",mod_queue_empty:"No applications under review",method_sbp:"SBP",method_crypto:"Cryptocurrency",method_stars:"Telegram Stars",mod_sell:"Sales",mod_buy:"Purchases",mod_tx:"Transactions",an_expenses:"Expenses",an_income:"Income",an_projects:"Projects",approve:"Approve",reject:"Reject",empty:"No applications",btn_snippet:"Snippet",btn_delete:"Delete",btn_start:"Start",btn_stop:"Stop",proj_err_moderation:"Project under review",proj_err_rejected:"Project rejected",proj_err_snippet:"Snippet not installed",err_not_channel_admin:"Bot is not a channel admin",admin_ok:"Is admin",admin_no:"Not admin",admin_unk:"Admin status",confirm_delete:"Delete project?",staff_change_role:"Change role",staff_set_balance:"Change balance",staff_new_balance:"New balance",staff_balance_now:"Current balance",staff_invalid_balance:"Enter a number",staff_ban:"Block",staff_unban:"Unblock",staff_ban_reason:"Reason",staff_ban_days:"Duration (days)",staff_ban_forever:"Forever",staff_ban_reason_required:"Enter a reason",staff_ban_until:"Until",staff_remove_role:"Remove role",staff_add:"Add",staff_apps:"Applications",staff_enter_id:"User ID",staff_search:"Search",staff_not_found:"User not found",staff_invalid_id:"Enter a numeric ID",staff_apps_empty:"No applications",staff_no_rights:"Insufficient rights",insufficient_rights:"You do not have enough permissions for this action",staff_mandatory:"Mandatory user",role_partner:"Partner",role_corp:"Corporate",role_intern:"Intern",role_mod:"Moderator",role_admin:"Admin",role_owner:"Owner",logout:"Log out",ref_my_code:"My referral code",save:"Save",apply:"Apply",ref_stats_line:"Level: {level} · Refs: {total} · 10d: {d10} · Earned: {earn} ₽",ref_apply_title:"Apply promo code",back:"Back",balance:"Balance",settings:"Settings",projects:"Projects",help:"Help",support:"Support",panel:"Panel",
 language:"Language",theme:"Theme",theme_light:"Light",theme_dark:"Dark",theme_auto:"As in Telegram",original:"Original",collab_ads:"Ads",collab_work:"Jobs",write_manager:"Message manager",application_form:"Application form",job_form_title:"Application",fio:"Full name",age_min16:"Age (min 16)",employment:"Employment",school:"School",student:"Student",working:"Employed",retired:"Retired",searching:"Looking for work",username:"Username",phone_number:"Phone",email:"Email",submit_app:"Submit",role_mod:"Moderator",salary:"Salary",hours:"h",hire_shifts_req:"Shifts",hire_shifts_week:"per week",internship:"Internship",period:"Period",month:"mo.",intern_shift:"Intern shift",intern_pay:"Intern pay",hire_duties:"Duties",duty_mod_listings:"Listing moderation",duty_mod_complaints:"Complaint moderation",job_form_required:"Fill required fields",job_form_sent:"Application sent",collab_ads_hint:"Ads and partner materials — message the manager.",support_ticket:"Submit a request",support_chat_manager:"Chat with manager",support_manager:"Manager on Telegram",support_bot:"Support bot",support_mail:"Email us",support_hire:"Collaborate",ads_and_jobs:"Ads and jobs",support_faq:"FAQ",support_privacy:"Privacy policy",support_terms:"Terms of service",support_other_info:"Other information",support_other_info_empty:"Section under development",manager_eta:"*manager will reply within 96h",message_ph:"Message...",send:"Send",support_chat_empty:"Write the first message",on_moderation:"on moderation",status:"Status",no_projects:"No projects",btn_start:"Start",btn_stop:"Stop",my_transactions:"My transactions",no_transactions:"No transactions",transaction:"Transaction",close:"Close",tx_type:"Type",date_time:"Date and time",operation_id:"Operation ID",tx_deposit:"Deposit",tx_withdraw:"Withdraw",tx_purchase:"Purchase",tx_monetization:"Monetization",tx_salary:"Salary",tx_admin:"Admin balance change",
 role:"Role",deposit:"Deposit",withdraw:"Withdraw",my_requests:"My requests",no_requests:"No requests",
 amount_rub:"Amount (₽)",method:"Payment method",comment:"Comment",continue:"Continue",pay:"Pay",confirm:"Confirm",
@@ -3431,6 +3550,7 @@ function renderSnippetLibStep(pid){
     };
   });
 }
+
 async function renderSnippetFileStep(pid, alreadyInstalled){
   state.snippetFlow.active=true;
   state.snippetFlow.step="file";
@@ -3438,54 +3558,98 @@ async function renderSnippetFileStep(pid, alreadyInstalled){
   const act=document.getElementById("pd-actions");
   body.innerHTML="…";
   act.innerHTML="";
+  function fmtSize(n){
+    n=Number(n)||0;
+    if(n<1024) return n+" B";
+    if(n<1048576) return (n/1024).toFixed(1)+" KB";
+    return (n/1048576).toFixed(2)+" MB";
+  }
+  function doDownload(content, fname){
+    const lang=state.snippetFlow.lang||"python";
+    const library=state.snippetFlow.library||"telebot";
+    const serverUrl=API_BASE.replace(/\/$/,"")
+      +"/api/miniapp/project/"+pid+"/snippet/download"
+      +"?user_id="+encodeURIComponent(USER_ID)
+      +"&lang="+encodeURIComponent(lang)
+      +"&library="+encodeURIComponent(library);
+    // 1) Telegram Mini App / WebApp — openLink на серверный файл
+    try{
+      if(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.openLink){
+        Telegram.WebApp.openLink(serverUrl);
+        return;
+      }
+    }catch(e){}
+    // 2) Обычный браузер — blob download
+    try{
+      const blob=new Blob([content||""],{type:"text/plain;charset=utf-8"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.style.display="none";
+      a.href=url;
+      a.setAttribute("download", fname||"snippet.py");
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){
+        try{document.body.removeChild(a);}catch(e){}
+        try{URL.revokeObjectURL(url);}catch(e){}
+      }, 1500);
+      return;
+    }catch(e){}
+    // 3) fallback
+    try{ window.open(serverUrl, "_blank"); }catch(e2){ alert(String(e2.message||e2)); }
+  }
   try{
     const r=await apiPost("/api/miniapp/project/"+pid+"/snippet",{
       user_id:USER_ID, action:"generate",
       lang:state.snippetFlow.lang||"python", library:state.snippetFlow.library||"telebot"
     });
-    if(!r||!r.ok){ body.innerHTML='<div class="muted">'+panelEsc((r&&(r.error||r.message))||"error")+'</div>'; return; }
+    if(!r||!r.ok){
+      body.innerHTML='<div class="muted">'+panelEsc((r&&(r.error||r.message))||"error")+'</div>';
+      return;
+    }
     state.snippetFlow.file=r;
     const fname=r.filename||"snippet.py";
     const instr=r.instruction||"";
+    const content=r.content||"";
+    const size=r.size!=null?r.size:(content?new Blob([content]).size:0);
+    const ext=(fname.split(".").pop()||"FILE").toUpperCase().slice(0,4);
     body.innerHTML=
-      '<div class="snip-file-card">'
-      +'<div class="snip-file-icon" aria-hidden="true">'
-      +'<svg viewBox="0 0 48 48" width="48" height="48">'
-      +'<rect x="10" y="6" width="28" height="36" rx="4" fill="var(--brand-soft)" stroke="var(--brand)" stroke-width="2"/>'
-      +'<path d="M18 20h12M18 26h12M18 32h8" stroke="var(--brand)" stroke-width="2" stroke-linecap="round"/>'
-      +'</svg></div>'
-      +'<div class="snip-file-name">'+panelEsc(fname)+'</div>'
-      +'<button type="button" class="btn primary snip-dl-btn" id="snip-download">'
-      +(t("snippet_download")||"Скачать файл")
-      +'</button>'
+      '<div class="snip-wrap">'
+      +'<div class="snip-instr-block">'
+      +'<div class="snip-instr-title">'+(t("snippet_instruction")||"Инструкция")+'</div>'
+      +'<div class="snip-instr-body">'+panelEsc(instr)+'</div>'
       +'</div>'
-      +'<div class="snip-instr"><div class="snip-instr-title">'+(t("snippet_instruction")||"Инструкция")+'</div>'
-      +'<div class="snip-instr-body">'+panelEsc(instr).replace(/\\n/g,"<br>")+'</div></div>';
+      +'<div class="snip-file-row" id="snip-file-row">'
+      +'<div class="snip-file-ico">'+panelEsc(ext)+'</div>'
+      +'<div class="snip-file-meta">'
+      +'<div class="n">'+panelEsc(fname)+'</div>'
+      +'<div class="s">'+fmtSize(size)+'</div>'
+      +'</div>'
+      +'<button type="button" class="btn primary snip-file-dl" id="snip-download">'+(t("snippet_download")||"Скачать")+'</button>'
+      +'</div>'
+      +'</div>';
+    const dl=document.getElementById("snip-download");
+    if(dl){
+      dl.onclick=function(ev){
+        if(ev){ev.preventDefault();ev.stopPropagation();}
+        doDownload(content, fname);
+      };
+    }
+    act.innerHTML='<button type="button" class="btn primary wide" id="snip-check">'+(t("snippet_check")||"Проверить")+'</button>';
     if(alreadyInstalled){
-      act.innerHTML='<button type="button" class="btn wide" id="snip-reset">'+(t("snippet_reset")||"Сбросить статус")+'</button>';
+      act.innerHTML+=
+        '<button type="button" class="btn wide" id="snip-reset">'+(t("snippet_reset")||"Сбросить статус")+'</button>';
       const rst=document.getElementById("snip-reset");
       if(rst) rst.onclick=async()=>{
         await apiPost("/api/miniapp/project/"+pid+"/snippet",{user_id:USER_ID,action:"reset"});
         state.snippetFlow.installed=false;
         openProjectSnippetMenu(pid);
       };
-    }else{
-      act.innerHTML='<button type="button" class="btn primary wide" id="snip-installed">'+(t("snippet_mark")||"Я установил сниппет")+'</button>';
-      document.getElementById("snip-installed").onclick=async()=>{
-        const rr=await apiPost("/api/miniapp/project/"+pid+"/snippet",{user_id:USER_ID,action:"install"});
-        if(rr&&rr.ok){ state.snippetFlow.active=false; openProject(pid); }
-        else alert((rr&&(rr.message||rr.error))||"error");
-      };
     }
-    document.getElementById("snip-download").onclick=()=>{
-      try{
-        const blob=new Blob([r.content||""],{type:"text/plain;charset=utf-8"});
-        const url=URL.createObjectURL(blob);
-        const a=document.createElement("a");
-        a.href=url; a.download=fname;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(()=>URL.revokeObjectURL(url),2000);
-      }catch(e){ alert(String(e.message||e)); }
+    document.getElementById("snip-check").onclick=async()=>{
+      const rr=await apiPost("/api/miniapp/project/"+pid+"/snippet",{user_id:USER_ID,action:"install"});
+      if(rr&&rr.ok){ state.snippetFlow.active=false; openProject(pid); }
+      else alert((rr&&(rr.message||rr.error))||"error");
     };
   }catch(e){
     body.innerHTML='<div class="muted">'+panelEsc(e.message||e)+'</div>';
