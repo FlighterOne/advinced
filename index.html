@@ -3567,7 +3567,7 @@ async function renderSnippetFileStep(pid, alreadyInstalled){
     if(n<1048576) return (n/1024).toFixed(1)+" KB";
     return (n/1048576).toFixed(2)+" MB";
   }
-  function doDownload(content, fname){
+  async function doDownload(content, fname){
     const lang=state.snippetFlow.lang||"python";
     const library=state.snippetFlow.library||"telebot";
     const serverUrl=API_BASE.replace(/\/$/,"")
@@ -3575,16 +3575,25 @@ async function renderSnippetFileStep(pid, alreadyInstalled){
       +"?user_id="+encodeURIComponent(USER_ID)
       +"&lang="+encodeURIComponent(lang)
       +"&library="+encodeURIComponent(library);
-    // 1) Telegram Mini App / WebApp — openLink на серверный файл
+    let text=content||"";
+    // если content пустой — догружаем с сервера
+    if(!String(text).trim()){
+      try{
+        const rr=await fetch(serverUrl,{method:"GET",headers:{"Accept":"text/plain"}});
+        text=await rr.text();
+      }catch(e){}
+    }
+    // 1) Telegram Mini App — openLink на серверный файл (после фикса API там уже не пусто)
     try{
       if(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.openLink){
         Telegram.WebApp.openLink(serverUrl);
         return;
       }
     }catch(e){}
-    // 2) Обычный браузер — blob download
+    // 2) Браузер — blob
     try{
-      const blob=new Blob([content||""],{type:"text/plain;charset=utf-8"});
+      const blob=new Blob([text||""],{type:"text/plain;charset=utf-8"});
+      if(blob.size===0){ alert("Файл пустой. Обновите страницу и скачайте снова."); return; }
       const url=URL.createObjectURL(blob);
       const a=document.createElement("a");
       a.style.display="none";
@@ -3598,7 +3607,6 @@ async function renderSnippetFileStep(pid, alreadyInstalled){
       }, 1500);
       return;
     }catch(e){}
-    // 3) fallback
     try{ window.open(serverUrl, "_blank"); }catch(e2){ alert(String(e2.message||e2)); }
   }
   try{
@@ -3635,7 +3643,7 @@ async function renderSnippetFileStep(pid, alreadyInstalled){
     if(dl){
       dl.onclick=function(ev){
         if(ev){ev.preventDefault();ev.stopPropagation();}
-        doDownload(content, fname);
+        Promise.resolve(doDownload(content, fname)).catch(function(e){alert(String(e&&e.message||e));});
       };
     }
     act.innerHTML='<button type="button" class="btn primary wide" id="snip-check">'+(t("snippet_check")||"Проверить")+'</button>';
