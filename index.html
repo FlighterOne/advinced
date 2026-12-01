@@ -982,6 +982,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
 #pc-body .muted{margin-bottom:10px}
 </style>
 
+<style>.btn.danger,.btn.danger.wide{background:#e53935!important;border-color:#c62828!important;color:#fff!important}</style>
 </head>
 <body>
 
@@ -2908,10 +2909,22 @@ function show(id,push){
         lb.style.display="inline-flex";
         lb.style.alignItems="center";
       }else if(id==="profile"){
-        // miniapp without web session — hide logout
         lb.style.display="none";
       }else{
         lb.style.display="none";
+      }
+    }
+  }catch(e){}
+  // «Создать» — справа в одной строке с «Назад», только в разделе проекты
+  try{
+    const cb=document.getElementById("btn-proj-create");
+    if(cb){
+      if(id==="projects"){
+        cb.style.display="inline-flex";
+        cb.classList.add("show");
+      }else{
+        cb.style.display="none";
+        cb.classList.remove("show");
       }
     }
   }catch(e){}
@@ -3747,7 +3760,7 @@ async function openProject(pid){
     const enabled=Number(p.enabled||0)===1 && String(p.status||"").toLowerCase()==="active";
     btns+='<button class="btn primary wide" data-pa="'+(enabled?"stop":"start")+'">'+(enabled?(t("btn_stop")||"Остановить"):(t("btn_start")||"Запустить"))+'</button>';
     btns+='<button class="btn wide" data-pa="balance">'+(t("balance")||"Баланс")+'</button>';
-    btns+='<div class="btn-row"><button class="btn" data-pa="analytics">'+(t("analytics")||"Аналитика")+'</button><button class="btn" data-pa="delete">'+(t("btn_delete")||"Удалить")+'</button></div>';
+    btns+='<div class="btn-row"><button class="btn" data-pa="analytics">'+(t("analytics")||"Аналитика")+'</button><button class="btn danger wide" data-pa="delete" style="background:#e53935;border-color:#e53935;color:#fff">'+(t("btn_delete")||"Удалить")+'</button></div>';
     if(act){
       act.innerHTML=btns;
       act.querySelectorAll("[data-pa]").forEach(b=>{
@@ -3810,8 +3823,16 @@ async function openProject(pid){
             if(!confirm(t("confirm_delete")||"Удалить проект?")) return;
             try{
               const r=await apiPost("/api/miniapp/project/"+pid+"/delete",{user_id:USER_ID});
-              if(r&&r.ok){show("projects");loadProjects();}
-              else alert((r&&(r.message||r.error))||"error");
+              if(r&&r.ok){
+                // сразу убираем из DOM и обновляем список из БД
+                try{
+                  const row=document.querySelector('.proj-item[data-pid="'+pid+'"]');
+                  if(row) row.remove();
+                }catch(e){}
+                state.currentProjectId=null;
+                show("projects");
+                try{ await loadProjects(); }catch(e){ try{loadProjects()}catch(e2){} }
+              }else alert((r&&(r.message||r.error))||"error");
             }catch(err){alert(String(err.message||err))}
             return;
           }
