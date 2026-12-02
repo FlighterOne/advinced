@@ -1879,7 +1879,11 @@ function baseI18n(o){return Object.assign({
   snippet_pick_lib:"Выберите библиотеку",
   snippet_installed:"Сниппет установлен",
   snippet_file:"Файл сниппета",
-  submit:"Отправить"
+  submit:"Отправить",
+  btn_resubmit:"Отправить повторно",
+  proj_rejected:"Отклонён",
+  proj_resubmit_no_edits:"Вы ничего не отредактировали. Внесите хотя бы одно изменение.",
+  proj_resubmit_ok:"Проект снова отправлен на модерацию"
 },o||{})}
 const I18N={
 ru:baseI18n({mod_tickets:"Обращения",mod_tickets_empty:"Заявок на рассмотрении нет",analytics_ads:"Реклама",ads_tab_stats:"Статистика",ads_tab_partners:"Партнёры",ads_invited_total:"Приглашено партнёрами всего",ads_pay1_total:"1-степенные платежи",ads_pay1_10d:"1-степенные за 10 дн.",ads_pay2_total:"2-степенные платежи",ads_pay2_10d:"2-степенные за 10 дн.",ads_spend_total:"Потрачено на рекламу всего",ads_spend_1:"Траты на 1-степенные",ads_spend_2:"Траты на 2-степенные",ads_default_level_label:"Уровень партнёров по умолчанию",ads_level:"Уровень",ads_refs_total:"Рефералов",no_partners:"Нет партнёров с промокодом",no_messages:"Нет сообщений",send:"Отправить",support_msg_ph:"Сообщение…",staff_label:"Сотрудник",download_excel:"Скачать Excel",snippet_pick_lang:"Выберите язык бота",snippet_pick_lib:"Выберите библиотеку",snippet_download:"Скачать файл",snippet_instruction:"Инструкция",cancel:"Отмена",an_all_period:"За весь период",an_period:"Период",an_revenue:"Оборот и выручка",an_other:"Другое",an_total:"всего",an_rev_detail:"Пополнения и выводы",an_net:"Итого",an_gross:"Валовая прибыль",an_operating:"Операционная прибыль (−20%)",an_net_usn:"Чистая прибыль (−15% УСН)",snippet_installed:"Сниппет установлен",snippet_not_installed:"Сниппет не установлен",snippet_reset:"Сбросить статус",snippet_mark:"Отметить установленным",snippet_hint_ok:"Файл сниппета уже отмечен как установленный.",snippet_hint_get:"Получите файл сниппета в Telegram-боте, вставьте в своего бота, затем отметьте установку.",staff_show_all:"Все сотрудники",staff_all:"Все сотрудники",mod_queue_empty:"Заявок на рассмотрении нет",method_sbp:"SBP",method_crypto:"Криптовалюта",method_stars:"Telegram звёзды",mod_sell:"Продажа",mod_buy:"Покупка",mod_tx:"Транзакции",an_expenses:"Расходы",an_income:"Доходы",an_projects:"Проекты",approve:"Одобрить",reject:"Отклонить",empty:"Нет заявок",btn_snippet:"Сниппет",btn_delete:"Удалить",btn_start:"Запустить",btn_stop:"Остановить",proj_err_moderation:"Проект на модерации",proj_err_rejected:"Проект отклонён",proj_err_snippet:"Сниппет не установлен",err_not_channel_admin:"Бот не в администраторах канала",admin_ok:"В админах",admin_no:"Не в админах",admin_unk:"Админ статус",confirm_delete:"Удалить проект?",staff_change_role:"Изменить роль",staff_set_balance:"Изменить баланс",staff_new_balance:"Новый баланс",staff_balance_now:"Баланс сейчас",staff_invalid_balance:"Введите число",staff_ban:"Заблокировать",staff_unban:"Разблокировать",staff_ban_reason:"Причина",staff_ban_days:"Срок (дней)",staff_ban_forever:"Навсегда",staff_ban_reason_required:"Укажите причину",staff_ban_until:"До",staff_remove_role:"Снять с должности",staff_add:"Добавить",staff_apps:"Заявки",staff_enter_id:"ID пользователя",staff_search:"Найти",staff_not_found:"Пользователь не найден",staff_invalid_id:"Введите числовой ID",staff_apps_empty:"Нет заявок",staff_no_rights:"Недостаточно прав",insufficient_rights:"У вас недостаточно прав для этой функции",staff_mandatory:"Обязательный пользователь",role_partner:"Партнер",role_corp:"Корп",role_intern:"Стажер",role_mod:"Модер",role_admin:"Админ",role_owner:"Владелец",logout:"Выйти",ref_my_code:"Мой реферальный код",save:"Сохранить",apply:"Применить",ref_stats_line:"Уровень: {level} · Рефералов: {total} · За 10 дней: {d10} · Заработано: {earn} ₽",ref_stat_level:"Уровень",ref_stat_refs:"Рефералов",ref_stat_10d:"За 10 дней",ref_stat_earned:"Заработано",ref_apply_title:"Применить промокод",back:"Назад",balance:"Баланс",settings:"Настройки",projects:"Проекты",help:"Помощь",support:"Поддержка",panel:"Панель",
@@ -3304,6 +3308,8 @@ async function loadProjects(){
       let right="";
       if(st==="pending"||st==="moderation"){
         right='<span class="mod-label">'+t("on_moderation")+'</span>';
+      }else if(st==="rejected"){
+        right='<span class="mod-label" style="color:#e53935">'+(t("proj_rejected")||"Отклонён")+'</span>';
       }else{
         right='<button type="button" class="toggle'+(en?" on":"")+'" data-toggle="'+p.id+'" aria-label="toggle"></button>';
       }
@@ -3773,10 +3779,15 @@ async function openProject(pid){
       const admLabel=adm==="ok"?("✅ "+(t("admin_ok")||"В админах")):(adm==="no"?("❌ "+(t("admin_no")||"Не в админах")):("🔄 "+(t("admin_unk")||"Админ статус")));
       btns+='<div class="btn-row"><button class="btn" data-pa="settings">'+(t("settings")||"Настройки")+'</button><button class="btn" data-pa="admin">'+admLabel+'</button></div>';
     }
-    const enabled=Number(p.enabled||0)===1 && String(p.status||"").toLowerCase()==="active";
-    btns+='<button class="btn primary wide" data-pa="'+(enabled?"stop":"start")+'">'+(enabled?(t("btn_stop")||"Остановить"):(t("btn_start")||"Запустить"))+'</button>';
+    const stt=String(p.status||"").toLowerCase();
+    const enabled=Number(p.enabled||0)===1 && stt==="active";
+    if(stt==="rejected"){
+      btns+='<button class="btn primary wide" data-pa="resubmit">'+(t("btn_resubmit")||"Отправить повторно")+'</button>';
+    }else{
+      btns+='<button class="btn primary wide" data-pa="'+(enabled?"stop":"start")+'">'+(enabled?(t("btn_stop")||"Остановить"):(t("btn_start")||"Запустить"))+'</button>';
+    }
     btns+='<button class="btn wide" data-pa="balance">'+(t("balance")||"Баланс")+'</button>';
-    btns+='<div class="btn-row"><button class="btn" data-pa="analytics">'+(t("analytics")||"Аналитика")+'</button><button class="btn danger wide" data-pa="delete" style="background:#e53935;border-color:#e53935;color:#fff">'+(t("btn_delete")||"Удалить")+'</button></div>';
+    btns+='<div class="btn-row"><button class="btn" data-pa="analytics">'+(t("analytics")||"Аналитика")+'</button><button class="btn" data-pa="delete" style="background:#e53935;border-color:#e53935;color:#fff">'+(t("btn_delete")||"Удалить")+'</button></div>';
     if(act){
       act.innerHTML=btns;
       act.querySelectorAll("[data-pa]").forEach(b=>{
@@ -3833,6 +3844,20 @@ async function openProject(pid){
             try{
               await openProjectSnippetMenu(pid);
             }catch(err){alert(String(err.message||err))}
+            return;
+          }
+          if(a==="resubmit"){
+            try{
+              const r=await apiPost("/api/miniapp/project/"+pid+"/resubmit",{user_id:USER_ID});
+              if(r&&r.ok){
+                alert(r.message||t("proj_resubmit_ok")||"Отправлено на модерацию");
+                openProject(pid);
+              }else{
+                alert((r&&(r.message||r.error))||t("proj_resubmit_no_edits")||"Нет изменений");
+              }
+            }catch(err){
+              alert(String(err.message||err));
+            }
             return;
           }
           if(a==="delete"){
