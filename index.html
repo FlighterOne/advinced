@@ -3787,7 +3787,7 @@ async function openProject(pid){
       btns+='<button class="btn primary wide" data-pa="'+(enabled?"stop":"start")+'">'+(enabled?(t("btn_stop")||"Остановить"):(t("btn_start")||"Запустить"))+'</button>';
     }
     btns+='<button class="btn wide" data-pa="balance">'+(t("balance")||"Баланс")+'</button>';
-    btns+='<div class="btn-row"><button class="btn" data-pa="analytics">'+(t("analytics")||"Аналитика")+'</button><button class="btn" data-pa="delete" style="background:#e53935;border-color:#e53935;color:#fff">'+(t("btn_delete")||"Удалить")+'</button></div>';
+    btns+='<div class="btn-row pd-actions-row"><button type="button" class="btn" data-pa="analytics">'+(t("analytics")||"Аналитика")+'</button><button type="button" class="btn pd-delete-btn" data-pa="delete" style="background:#e53935;border-color:#e53935;color:#fff">'+(t("btn_delete")||"Удалить")+'</button></div>';
     if(act){
       act.innerHTML=btns;
       act.querySelectorAll("[data-pa]").forEach(b=>{
@@ -6200,6 +6200,53 @@ window.AdvincedAPI={API_BASE,USER_ID,setLang,setTheme,navigate,show,applyRouteFr
 <style id="project-actions-final-fix">
 #screen-project .project-actions .btn,
 #pd-actions .btn{cursor:pointer}
+
+/* Кнопки проекта: Аналитика + Удалить всегда в одном ряду 1:1 во всех состояниях */
+#pd-actions.btn-stack,
+#screen-project #pd-actions{
+  display:flex !important;
+  flex-direction:column !important;
+  gap:10px !important;
+  width:100% !important;
+  box-sizing:border-box !important;
+}
+#pd-actions .btn-row,
+#pd-actions .pd-actions-row{
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+  gap:10px !important;
+  width:100% !important;
+  margin:0 !important;
+  padding:0 !important;
+  box-sizing:border-box !important;
+  align-items:stretch !important;
+}
+#pd-actions .btn-row > .btn,
+#pd-actions .pd-actions-row > .btn{
+  width:100% !important;
+  min-width:0 !important;
+  max-width:none !important;
+  grid-column:auto !important;
+  grid-row:auto !important;
+  flex:none !important;
+  align-self:stretch !important;
+  box-sizing:border-box !important;
+}
+#pd-actions > .btn,
+#pd-actions > .btn.wide,
+#pd-actions > .btn.primary{
+  width:100% !important;
+  grid-column:auto !important;
+  display:flex !important;
+}
+#pd-actions .pd-delete-btn,
+#pd-actions .btn[data-pa="delete"]{
+  background:#e53935 !important;
+  border-color:#e53935 !important;
+  color:#fff !important;
+  width:100% !important;
+  grid-column:auto !important;
+}
 </style>
 <script id="project-actions-final-fix-script">
 (function(){
