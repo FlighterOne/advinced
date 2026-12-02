@@ -3674,14 +3674,30 @@ async function renderSnippetFileStep(pid, alreadyInstalled){
       const btn=document.getElementById("snip-check");
       if(btn){ btn.disabled=true; btn.textContent=(t("loading")||"…"); }
       try{
-        const rr=await apiPost("/api/miniapp/project/"+pid+"/snippet",{user_id:USER_ID,action:"verify"});
+        // отдельный быстрый endpoint + увеличенный таймаут (25с)
+        let rr=null;
+        try{
+          rr=await apiPost("/api/miniapp/project/"+pid+"/snippet/verify",{user_id:USER_ID},25000);
+        }catch(e1){
+          // fallback на старый action=verify
+          try{
+            rr=await apiPost("/api/miniapp/project/"+pid+"/snippet",{user_id:USER_ID,action:"verify"},25000);
+          }catch(e2){
+            throw e2||e1;
+          }
+        }
         if(rr&&rr.ok){ state.snippetFlow.active=false; openProject(pid); }
         else {
           alert((rr&&(rr.message||rr.error))||"Нет связи с API. Запустите клиентского бота со сниппетом.");
           if(btn){ btn.disabled=false; btn.textContent=(t("snippet_check")||"Проверить"); }
         }
       }catch(e){
-        alert(String(e.message||e));
+        const msg=String(e&&e.message||e||"");
+        if(/timeout/i.test(msg)){
+          alert("Сервер не ответил вовремя. Проверьте, что API Amvera запущен, затем повторите «Проверить».");
+        }else{
+          alert(msg||"Ошибка проверки");
+        }
         if(btn){ btn.disabled=false; btn.textContent=(t("snippet_check")||"Проверить"); }
       }
     };
