@@ -2953,65 +2953,41 @@ function show(id,push){
   if(tg){try{if(id==="main")tg.BackButton.hide();else{tg.BackButton.show();tg.BackButton.onClick(goBack)}}catch(e){}}
 }
 function goBack(){
-  // Сниппет: логический шаг назад по меню (единственное исключение)
+  // Всегда — предыдущий экран из истории (без пошаговых «логических» исключений)
   try{
-    if(state&&state.snippetFlow&&state.snippetFlow.active&&state.currentProjectId){
-      const st=state.snippetFlow.step;
-      const pid=state.currentProjectId;
-      if(st==="file"){
-        if(state.snippetFlow.installed){ state.snippetFlow.active=false; openProject(pid); return; }
-        renderSnippetLibStep(pid); return;
-      }
-      if(st==="lib"){ renderSnippetLangStep(pid); return; }
-      if(st==="lang"){ state.snippetFlow.active=false; openProject(pid); return; }
-    }
+    if(state&&state.snippetFlow) state.snippetFlow.active=false;
   }catch(e){}
-  // Создание проекта: логический шаг назад
   try{
-    if(state&&state.createFlow&&state.createFlow.active){
-      const s=state.createFlow.step;
-      if(s==="link"||s==="type"){ renderCreateRoleStep(); return; }
-      if(s==="contract"){ renderCreateRoleStep(); return; }
-      if(s==="role"){ state.createFlow.active=false; show("projects"); try{loadProjects()}catch(e){} return; }
-    }
+    if(state&&state.createFlow) state.createFlow.active=false;
   }catch(e){}
-  // Заказ покупки: назад к списку открытых
-  try{
-    const active0=document.querySelector(".screen.active");
-    const aid0=active0&&active0.id;
-    if(aid0==="screen-panel-mod-buy-order"){
-      state.buyTab="open";
-      show("panel-mod-buy");
-      try{wireModBuyTabs()}catch(e){}
-      try{loadModBuyOpen()}catch(e){}
-      return;
-    }
-  }catch(e){}
-  // Подменю настроек проекта: назад → список настроек (не карточка проекта)
-  try{
-    const active=document.querySelector(".screen.active");
-    const aid=active&&active.id;
-    const inSettings=aid==="screen-project-settings";
-    const sub=!!(state&&state.psSubLevel);
-    const hasSubBack=inSettings&&document.getElementById("ps-sub-back");
-    if(inSettings && (sub || hasSubBack) && state.currentProjectId){
-      state.psSubLevel=0;
-      const fn=window.openProjectSettings;
-      if(typeof fn==="function"){ fn(state.currentProjectId); return; }
-    }
-  }catch(e){}
-  if(state.history.length>1)state.history.pop();
-  let prev = state.history[state.history.length-1]||"main";
-  // из раздела политик: если стек пуст/сломан — в поддержку, иначе предыдущий шаг
+  try{ state.psSubLevel=0; }catch(e){}
+  if(state.history && state.history.length>1) state.history.pop();
+  let prev = (state.history && state.history.length) ? state.history[state.history.length-1] : "main";
+  if(!prev) prev="main";
+  // Политики: если стек пуст — в поддержку
   try{
     const legalIds=["privacy-policy","user-agreement","consent-pd","consent-marketing","requisites"];
     const active=document.querySelector(".screen.active");
     const aid=active&&active.id?active.id.replace(/^screen-/,""):"";
-    if(legalIds.indexOf(aid)>=0){
-      if(!prev || prev===aid) prev="support";
+    if(legalIds.indexOf(aid)>=0 && (!prev || prev===aid)) prev="support";
+  }catch(e){}
+  // Открытый заказ покупки — если в истории нет panel-mod-buy, вернём туда
+  try{
+    const active=document.querySelector(".screen.active");
+    const aid=active&&active.id?active.id.replace(/^screen-/,""):"";
+    if(aid==="panel-mod-buy-order" && prev!=="panel-mod-buy"){
+      // если пришли не из списка — всё равно логический родитель
+      if((state.history||[]).indexOf("panel-mod-buy")<0) prev="panel-mod-buy";
     }
   }catch(e){}
   show(prev,false);
+  try{
+    if(prev==="panel-mod-buy"){
+      wireModBuyTabs();
+      if(state.buyTab==="open") loadModBuyOpen();
+      else loadPanelMod("buy");
+    }
+  }catch(e){}
 }
 
 function _apiUrl(path){return API_BASE.replace(/\/$/,"")+path}
@@ -4433,10 +4409,11 @@ async function loadModBuyOpen(){
       const bal=Number(it.owner_balance||0).toFixed(2);
       const cap=it.balance_subs_capacity!=null?it.balance_subs_capacity:"—";
       const cur=it.current_subs||0, tgt=it.target_subs||0;
-      return '<div class="item" data-order-id="'+it.id+'">'
+      return '<div class="item" data-order-id="'+it.id+'" style="cursor:pointer">'
         +'<div class="name">'+name+'</div>'
-        +'<div class="sub">'+cur+'/'+tgt+' · '+(t("order_client_balance")||"Баланс")+' '+bal+' ₽ / '+cap+' '
-        +(t("order_capacity")||"пдп")+'</div></div>';
+        +'<div class="sub">'+(t("order_current")||"Выполнено")+': '+cur+' / '+(t("order_target")||"цель")+' '+tgt+'</div>'
+        +'<div class="sub">'+(t("order_client_balance")||"Баланс клиента")+': '+bal+' ₽ · '
+        +(t("order_capacity")||"хватит на")+' '+cap+' '+(t("order_capacity")||"пдп")+'</div></div>';
     }).join("");
     box.querySelectorAll("[data-order-id]").forEach(el=>{
       el.onclick=()=>openModBuyOrder(Number(el.getAttribute("data-order-id")));
@@ -4468,8 +4445,9 @@ async function openModBuyOrder(pid){
     if(o.themes) rows.push(["order_themes", String(o.themes)]);
     if(o.daily_limit!=null) rows.push(["order_daily", String(o.daily_limit)]);
     if(o.hourly_speed!=null) rows.push(["order_hourly", String(o.hourly_speed)]);
-    let html=rows.map(r=>'<div class="field"><div class="label">'+(t(r[0])||r[0])+'</div><div class="value">'+panelEsc(String(r[1]))+'</div></div>').join("");
-    if(body) body.innerHTML=html;
+    let html='<div class="project-detail-name" style="margin-bottom:12px">'+panelEsc(String(o.name||("#"+pid)))+'</div>';
+    html+=rows.filter(r=>r[0]!=="name").map(r=>'<div class="field"><div class="label">'+(t(r[0])||r[0])+'</div><div class="value">'+panelEsc(String(r[1]))+'</div></div>').join("");
+    if(body){ body.className="panel"; body.innerHTML=html; }
     if(act){
       act.innerHTML=
         '<button type="button" class="btn primary wide" id="buy-order-complete">'+(t("order_complete")||"Завершить")+'</button>'+
@@ -6133,7 +6111,7 @@ window.AdvincedAPI={API_BASE,USER_ID,setLang,setTheme,navigate,show,applyRouteFr
 <script>
 (function(){
   const PS_I18N={
-    ru:{settings:"Настройки",back:"Назад",menu:"В меню",unsub:"Отписались",remain:"Остались",subs:"Подписчики",price:"Цена",daily:"Лимит в день",hourly:"Скорость в час",unsubs:"Отписки",relink:"Изменить ссылку",themes:"Тематики",subcount:"Количество каналов",mychannels:"Мои каналы",addchannel:"Добавить канал",analytics:"Аналитика",save:"Сохранить",enter:"Введите значение",all:"Все тематики",required:"Обязательный",notrequired:"Необязательный",pending:"На проверке",active:"Активен",noaccess:"Нет доступа",saved:"Сохранено",starts:"Запуски",confirmed:"Подтвержденные подписки",total:"подписалось всего",cr:"CR пользователей",premium:"Telegram Premium",avatar:"С аватаркой",nodata:"Данных пока нет",download_excel:"Скачать Excel"},
+    ru:{settings:"Настройки",back:"Назад",menu:"В меню",unsub:"Отписались",remain:"Остались",subs:"Подписчики",price:"Цена",daily:"Лимит в день",hourly:"Скорость в час",unsubs:"Отписки",show_in_bots:"В моих ботах",relink:"Изменить ссылку",themes:"Тематики",subcount:"Количество каналов",mychannels:"Мои каналы",addchannel:"Добавить канал",analytics:"Аналитика",save:"Сохранить",enter:"Введите значение",all:"Все тематики",required:"Обязательный",notrequired:"Необязательный",pending:"На проверке",active:"Активен",noaccess:"Нет доступа",saved:"Сохранено",starts:"Запуски",confirmed:"Подтвержденные подписки",total:"подписалось всего",cr:"CR пользователей",premium:"Telegram Premium",avatar:"С аватаркой",nodata:"Данных пока нет",download_excel:"Скачать Excel"},
     en:{settings:"Settings",back:"Back",menu:"Main menu",unsub:"Unsubscribed",remain:"Remaining",subs:"Subscribers",price:"Price",daily:"Daily limit",hourly:"Hourly speed",unsubs:"Unsubscribes",relink:"Change link",themes:"Themes",subcount:"Channel count",mychannels:"My channels",addchannel:"Add channel",analytics:"Analytics",save:"Save",enter:"Enter value",all:"All themes",required:"Required",notrequired:"Optional",pending:"Pending",active:"Active",noaccess:"No access",saved:"Saved",starts:"Starts",confirmed:"Confirmed subscribers",total:"total subscribed",cr:"User CR",premium:"Telegram Premium",avatar:"With avatar",nodata:"No data yet",download_excel:"Download Excel"},
     uk:{settings:"Налаштування",back:"Назад",menu:"Головне меню",unsub:"Відписались",remain:"Залишились",subs:"Підписники",price:"Ціна",daily:"Ліміт на день",hourly:"Швидкість на годину",unsubs:"Відписки",relink:"Змінити посилання",themes:"Тематики",subcount:"Кількість каналів",mychannels:"Мої канали",addchannel:"Додати канал",analytics:"Аналітика",save:"Зберегти",enter:"Введіть значення",all:"Усі тематики",required:"Обов'язковий",notrequired:"Необов'язковий",pending:"На перевірці",active:"Активний",noaccess:"Немає доступу",saved:"Збережено",starts:"Запуски",confirmed:"Підтверджені підписки",total:"підписалося всього",cr:"CR користувачів",premium:"Telegram Premium",avatar:"З аватаркою",nodata:"Даних поки немає",download_excel:"Завантажити Excel"},
     de:{settings:"Einstellungen",back:"Zurück",menu:"Hauptmenü",unsub:"Abgemeldet",remain:"Verblieben",subs:"Abonnenten",price:"Preis",daily:"Tageslimit",hourly:"Stündliche Geschwindigkeit",unsubs:"Abmeldungen",relink:"Link ändern",themes:"Themen",subcount:"Kanalanzahl",mychannels:"Meine Kanäle",addchannel:"Kanal hinzufügen",analytics:"Analyse",save:"Speichern",enter:"Wert eingeben",all:"Alle Themen",required:"Erforderlich",notrequired:"Optional",pending:"Ausstehend",active:"Aktiv",noaccess:"Kein Zugriff",saved:"Gespeichert",starts:"Starts",confirmed:"Bestätigte Abos",total:"insgesamt abonniert",cr:"Nutzer-CR",premium:"Telegram Premium",avatar:"Mit Avatar",nodata:"Noch keine Daten",download_excel:"Excel herunterladen"},
@@ -6146,7 +6124,7 @@ window.AdvincedAPI={API_BASE,USER_ID,setLang,setTheme,navigate,show,applyRouteFr
     ar:{settings:"الإعدادات",back:"رجوع",menu:"القائمة الرئيسية",unsub:"ألغوا الاشتراك",remain:"المتبقون",subs:"المشتركون",price:"السعر",daily:"الحد اليومي",hourly:"السرعة بالساعة",unsubs:"إلغاء الاشتراك",relink:"تغيير الرابط",themes:"المواضيع",subcount:"عدد القنوات",mychannels:"قنواتي",addchannel:"إضافة قناة",analytics:"التحليلات",save:"حفظ",enter:"أدخل قيمة",all:"كل المواضيع",required:"إلزامي",notrequired:"اختياري",pending:"قيد الانتظار",active:"نشط",noaccess:"لا وصول",saved:"تم الحفظ",starts:"البدء",confirmed:"مشتركون مؤكدون",total:"إجمالي الاشتراكات",cr:"معدل الاحتفاظ",premium:"Telegram Premium",avatar:"مع صورة",nodata:"لا بيانات بعد",download_excel:"تحميل Excel"},
     zh:{settings:"设置",back:"返回",menu:"主菜单",unsub:"已退订",remain:"仍保留",subs:"订阅者",price:"价格",daily:"每日上限",hourly:"每小时速度",unsubs:"退订",relink:"更改链接",themes:"主题",subcount:"频道数量",mychannels:"我的频道",addchannel:"添加频道",analytics:"分析",save:"保存",enter:"输入值",all:"全部主题",required:"必选",notrequired:"可选",pending:"审核中",active:"活跃",noaccess:"无权限",saved:"已保存",starts:"启动",confirmed:"已确认订阅",total:"总订阅数",cr:"用户留存率",premium:"Telegram Premium",avatar:"有头像",nodata:"暂无数据",download_excel:"下载 Excel"},
     ja:{settings:"設定",back:"戻る",menu:"メインメニュー",unsub:"解除済み",remain:"残存",subs:"登録者",price:"価格",daily:"1日上限",hourly:"時間あたり速度",unsubs:"解除",relink:"リンク変更",themes:"テーマ",subcount:"チャンネル数",mychannels:"マイチャンネル",addchannel:"チャンネル追加",analytics:"分析",save:"保存",enter:"値を入力",all:"すべてのテーマ",required:"必須",notrequired:"任意",pending:"審査中",active:"有効",noaccess:"アクセス不可",saved:"保存済み",starts:"開始",confirmed:"確認済み登録",total:"合計登録",cr:"ユーザーCR",premium:"Telegram Premium",avatar:"アバターあり",nodata:"データなし",download_excel:"Excelをダウンロード"},
-    ko:{settings:"설정",back:"뒤로",menu:"메인 메뉴",unsub:"구독 취소",remain:"유지",subs:"구독자",price:"가격",daily:"일일 한도",hourly:"시간당 속도",unsubs:"구독 취소",relink:"링크 변경",themes:"주제",subcount:"채널 수",mychannels:"내 채널",addchannel:"채널 추가",analytics:"분석",save:"저장",enter:"값 입력",all:"모든 주제",required:"필수",notrequired:"선택",pending:"대기 중",active:"활성",noaccess:"접근 불가",saved:"저장됨",starts:"시작",confirmed:"확인된 구독",total:"총 구독",cr:"사용자 CR",premium:"Telegram Premium",avatar:"아바타 있음",nodata:"데이터 없음",download_excel:"Excel 다운로드"}
+    ko:{settings:"설정",back:"뒤로",menu:"메인 메뉴",unsub:"구독 취소",remain:"유지",subs:"구독자",price:"가격",daily:"일일 한도",hourly:"시간당 속도",unsubs:"구독 취소",show_in_bots:"내 봇에 표시",relink:"링크 변경",themes:"주제",subcount:"채널 수",mychannels:"내 채널",addchannel:"채널 추가",analytics:"분석",save:"저장",enter:"값 입력",all:"모든 주제",required:"필수",notrequired:"선택",pending:"대기 중",active:"활성",noaccess:"접근 불가",saved:"저장됨",starts:"시작",confirmed:"확인된 구독",total:"총 구독",cr:"사용자 CR",premium:"Telegram Premium",avatar:"아바타 있음",nodata:"데이터 없음",download_excel:"Excel 다운로드"}
   };;
   function psT(k){return (PS_I18N[state.lang]||PS_I18N.en)[k]||PS_I18N.en[k]||k}
   function psEsc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
@@ -6176,7 +6154,8 @@ window.AdvincedAPI={API_BASE,USER_ID,setLang,setTheme,navigate,show,applyRouteFr
     if(role==="advertiser"){
       html+='<div class="btn-row">'+rowBtn("subs",psT("subs"),Number(s.target_subs||0))+rowBtn("price",psT("price"),Number(s.price||0).toFixed(2)+' ₽')+'</div>';
       html+='<div class="btn-row">'+rowBtn("daily",psT("daily"),Number(s.daily_limit||0))+rowBtn("hourly",psT("hourly"),Number(s.hourly_speed||0))+'</div>';
-      html+='<div class="btn-row">'+rowBtn("unsubs",psT("unsubs"),Number(s.track_unsubs||0)?"✅":"❌")+rowBtn("relink",psT("relink"),"")+'</div>';
+      html+='<div class="btn-row">'+rowBtn("unsubs",psT("unsubs"),Number(s.track_unsubs||0)?"✅":"❌")+rowBtn("show_in_bots",psT("show_in_bots")||(t("show_in_bots")||"В моих ботах"),Number(s.show_in_my_bots||0)?"✅":"❌")+'</div>';
+      html+='<div class="btn-row">'+rowBtn("relink",psT("relink"),"")+'</div>';
       html+='<button type="button" class="btn wide" data-set="themes">'+psT("themes")+'</button>';
     }else{
       html+='<div class="btn-row">'+rowBtn("subcount",psT("subcount"),Number(s.sub_count||1))+rowBtn("price",psT("price"),Number(s.price||1).toFixed(2)+' ₽')+'</div>';
@@ -6193,6 +6172,9 @@ window.AdvincedAPI={API_BASE,USER_ID,setLang,setTheme,navigate,show,applyRouteFr
     if(a==="relink")return psInput(pid,"set_relink",psT("relink"),"https://t.me/username");
     if(a==="unsubs"){
       const r=await psApi(pid,"toggle_unsubs"); if(r.ok)openProjectSettings(pid); else alert(r.message||r.error); return;
+    }
+    if(a==="show_in_bots"){
+      const r=await psApi(pid,"toggle_show_in_bots"); if(r.ok)openProjectSettings(pid); else alert(r.message||r.error); return;
     }
     const title=a==="subs"?psT("subs"):a==="daily"?psT("daily"):a==="hourly"?psT("hourly"):psT("subcount");
     return psInput(pid,a==="subs"?"set_subs":a==="daily"?"set_daily":a==="hourly"?"set_hourly":"set_subcount",title,"");
@@ -6857,6 +6839,33 @@ window.AdvincedAPI={API_BASE,USER_ID,setLang,setTheme,navigate,show,applyRouteFr
   border-color:#e53935 !important;
   color:#fff !important;
 }
+</style>
+
+
+<style id="mod-buy-order-style">
+#screen-panel-mod-buy-order .panel{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:16px;
+  box-shadow:var(--shadow);
+  margin-bottom:12px;
+}
+#screen-panel-mod-buy-order .field{
+  padding:12px 0;
+  border-bottom:1px solid var(--line);
+}
+#screen-panel-mod-buy-order .field:last-child{border-bottom:none}
+#screen-panel-mod-buy-order .field .label{
+  font-size:12px;font-weight:600;color:var(--hint);
+  text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px;
+}
+#screen-panel-mod-buy-order .field .value{font-size:15px;font-weight:600}
+#screen-panel-mod-buy-order .project-detail-name{
+  font-size:17px;font-weight:700;line-height:1.3;color:var(--text);
+}
+#panel-mod-buy-open-list .item{cursor:pointer}
+#mod-buy-seg{margin-bottom:12px}
 </style>
 
 </html>
