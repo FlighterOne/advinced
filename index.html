@@ -4456,29 +4456,68 @@ async function openModBuyOrder(pid){
           +'<label class="form-label">'+(t("order_partial_hint")||"Сколько подписок выполнено")+'</label>'
           +'<input class="form-input" id="buy-order-partial-n" type="number" min="1" step="1" inputmode="numeric"/>'
           +'<button type="button" class="btn primary wide" id="buy-order-partial-go" style="margin-top:8px">'+(t("confirm")||"Подтвердить")+'</button>'
-        +'</div>';
-      const goComplete=async()=>{
-        if(!confirm(t("order_complete")||"Завершить?")) return;
+        +'</div>'
+        +'<div class="muted" id="buy-order-status" style="margin-top:8px"></div>';
+      const statusEl=()=>document.getElementById("buy-order-status");
+      const setStatus=(msg)=>{const el=statusEl(); if(el) el.textContent=msg||"";};
+      const afterOk=async(rr)=>{
+        const ch=Number(rr&&rr.charged||0);
+        setStatus((t("saved")||"Готово")+": −"+ch.toFixed(2)+" ₽");
+        try{ alert((t("saved")||"Готово")+": −"+ch.toFixed(2)+" ₽"); }catch(e){}
+        state.buyTab="open";
+        show("panel-mod-buy");
+        try{wireModBuyTabs()}catch(e){}
+        try{await loadModBuyOpen()}catch(e){}
+      };
+      const doComplete=async(mode,subs)=>{
+        setStatus((t("loading")||"…"));
+        const btn1=document.getElementById("buy-order-complete");
+        const btn2=document.getElementById("buy-order-partial-go");
+        if(btn1) btn1.disabled=true;
+        if(btn2) btn2.disabled=true;
         try{
-          const rr=await apiPost("/api/miniapp/panel/mod/buy/order/"+pid+"/complete",{user_id:USER_ID,mode:"full"});
-          if(rr&&rr.ok){ alert((t("ok")||"OK")+": -"+Number(rr.charged||0).toFixed(2)+" ₽"); state.buyTab="open"; show("panel-mod-buy"); wireModBuyTabs(); loadModBuyOpen(); }
-          else alert((rr&&(rr.message||rr.error))||"Error");
-        }catch(e){alert(e.message||e)}
+          if(!USER_ID) throw new Error("user_id");
+          const body={user_id:USER_ID,mode:mode};
+          if(mode==="partial") body.subs=subs;
+          const rr=await apiPost("/api/miniapp/panel/mod/buy/order/"+pid+"/complete",body,30000);
+          if(rr&&rr.ok) await afterOk(rr);
+          else {
+            const msg=(rr&&(rr.message||rr.error))||"Error";
+            setStatus(msg); alert(msg);
+          }
+        }catch(e){
+          const msg=String(e&&e.message||e||"Error");
+          setStatus(msg); alert(msg);
+        }finally{
+          if(btn1) btn1.disabled=false;
+          if(btn2) btn2.disabled=false;
+        }
       };
-      document.getElementById("buy-order-complete").onclick=goComplete;
-      document.getElementById("buy-order-partial").onclick=()=>{
-        const box=document.getElementById("buy-order-partial-box");
-        if(box) box.style.display = box.style.display==="none"?"":"none";
-      };
-      document.getElementById("buy-order-partial-go").onclick=async()=>{
-        const n=parseInt((document.getElementById("buy-order-partial-n")||{}).value||"0",10);
-        if(!n||n<1){alert(t("order_partial_hint")||"Укажите число");return}
-        try{
-          const rr=await apiPost("/api/miniapp/panel/mod/buy/order/"+pid+"/complete",{user_id:USER_ID,mode:"partial",subs:n});
-          if(rr&&rr.ok){ alert((t("ok")||"OK")+": -"+Number(rr.charged||0).toFixed(2)+" ₽"); state.buyTab="open"; show("panel-mod-buy"); wireModBuyTabs(); loadModBuyOpen(); }
-          else alert((rr&&(rr.message||rr.error))||"Error");
-        }catch(e){alert(e.message||e)}
-      };
+      const bComplete=document.getElementById("buy-order-complete");
+      if(bComplete){
+        bComplete.onclick=async(ev)=>{
+          if(ev){ev.preventDefault();ev.stopPropagation();}
+          if(!window.confirm(t("order_complete")||"Завершить заказ?")) return;
+          await doComplete("full");
+        };
+      }
+      const bPartial=document.getElementById("buy-order-partial");
+      if(bPartial){
+        bPartial.onclick=(ev)=>{
+          if(ev){ev.preventDefault();ev.stopPropagation();}
+          const box=document.getElementById("buy-order-partial-box");
+          if(box) box.style.display = (box.style.display==="none"||!box.style.display)?"":"none";
+        };
+      }
+      const bGo=document.getElementById("buy-order-partial-go");
+      if(bGo){
+        bGo.onclick=async(ev)=>{
+          if(ev){ev.preventDefault();ev.stopPropagation();}
+          const n=parseInt((document.getElementById("buy-order-partial-n")||{}).value||"0",10);
+          if(!n||n<1){alert(t("order_partial_hint")||"Укажите число");return;}
+          await doComplete("partial",n);
+        };
+      }
     }
   }catch(e){
     if(body) body.innerHTML='<div class="muted">'+panelEsc(e.message||e)+'</div>';
@@ -6174,7 +6213,12 @@ window.AdvincedAPI={API_BASE,USER_ID,setLang,setTheme,navigate,show,applyRouteFr
       const r=await psApi(pid,"toggle_unsubs"); if(r.ok)openProjectSettings(pid); else alert(r.message||r.error); return;
     }
     if(a==="show_in_bots"){
-      const r=await psApi(pid,"toggle_show_in_bots"); if(r.ok)openProjectSettings(pid); else alert(r.message||r.error); return;
+      try{
+        const r=await psApi(pid,"toggle_show_in_bots");
+        if(r&&r.ok){ openProjectSettings(pid); return; }
+        alert((r&&(r.message||r.error))||"Error");
+      }catch(e){ alert(String(e&&e.message||e)); }
+      return;
     }
     const title=a==="subs"?psT("subs"):a==="daily"?psT("daily"):a==="hourly"?psT("hourly"):psT("subcount");
     return psInput(pid,a==="subs"?"set_subs":a==="daily"?"set_daily":a==="hourly"?"set_hourly":"set_subcount",title,"");
