@@ -895,36 +895,27 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
 
 
 <style id="projects-create-and-public-legal">
-/* «Создать» в одной строке с «Назад» (справа), размер как у Назад */
-.menu-back-bar .proj-create-btn,
-#btn-proj-create.proj-create-btn{
-  pointer-events:auto !important;
-  flex:0 0 auto !important;
-  align-self:center !important;
-  margin:0 0 0 auto !important;
-  height:32px !important;
-  min-height:32px !important;
-  max-height:32px !important;
-  padding:0 12px !important;
-  width:auto !important;
-  min-width:0 !important;
-  font-size:13px !important;
-  font-weight:600 !important;
-  line-height:32px !important;
-  border-radius:10px !important;
-  white-space:nowrap !important;
-  display:none;
-  align-items:center !important;
-  justify-content:center !important;
-  box-sizing:border-box !important;
+.proj-head{
+  display:flex;align-items:flex-start;justify-content:space-between;
+  gap:12px;margin:0 0 12px;max-width:100%;
 }
-.menu-back-bar .proj-create-btn.show,
-#btn-proj-create.proj-create-btn.show{
-  display:inline-flex !important;
-}
-#screen-projects .section-title{
-  margin:0 0 12px !important;
-  padding:0 !important;
+.proj-head .section-title{margin:0;flex:1;line-height:1.2;padding-top:2px}
+.proj-create-btn{
+  flex:0 0 auto;
+  min-height:36px!important;
+  height:36px;
+  padding:0 16px!important;
+  width:auto!important;
+  font-size:13px!important;
+  font-weight:600;
+  border-radius:10px;
+  margin-top:14px;
+  align-self:flex-start;
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+  white-space:nowrap;
+  line-height:1;
 }
 #screen-project-create .section-title{
   margin:0 0 10px;
@@ -1032,7 +1023,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
   <div class="content">
     <div class="menu-back-bar" id="menu-back-bar" style="display:none">
       <button type="button" class="menu-back-btn" id="btn-menu-back" data-i18n="back">Назад</button>
-      <button type="button" class="btn primary proj-create-btn" id="btn-proj-create" style="display:none" data-i18n="btn_create_project">Создать</button>
       <button type="button" class="btn-logout" id="btn-web-logout" style="display:none" data-i18n="logout">Log out</button>
     </div>
     <div id="screen-main" class="screen active">
@@ -1258,7 +1248,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
     </div>
 
     <div id="screen-projects" class="screen">
-      <div class="section-title" data-i18n="projects">Проекты</div>
+      <div class="proj-head">
+        <div class="section-title" data-i18n="projects">Проекты</div>
+        <button type="button" class="btn primary proj-create-btn" id="btn-proj-create">Создать</button>
+      </div>
       <div class="list proj-scroll" id="proj-list"></div>
     </div>
 
@@ -3794,7 +3787,7 @@ async function openProject(pid){
       btns+='<button class="btn primary wide" data-pa="'+(enabled?"stop":"start")+'">'+(enabled?(t("btn_stop")||"Остановить"):(t("btn_start")||"Запустить"))+'</button>';
     }
     btns+='<button class="btn wide" data-pa="balance">'+(t("balance")||"Баланс")+'</button>';
-    btns+='<div class="btn-row pd-actions-row"><button type="button" class="btn" data-pa="analytics">'+(t("analytics")||"Аналитика")+'</button><button type="button" class="btn pd-delete-btn" data-pa="delete" style="background:#e53935;border-color:#e53935;color:#fff">'+(t("btn_delete")||"Удалить")+'</button></div>';
+    btns+='<div class="btn-row"><button class="btn" data-pa="analytics">'+(t("analytics")||"Аналитика")+'</button><button class="btn danger wide" data-pa="delete" style="background:#e53935;border-color:#e53935;color:#fff">'+(t("btn_delete")||"Удалить")+'</button></div>';
     if(act){
       act.innerHTML=btns;
       act.querySelectorAll("[data-pa]").forEach(b=>{
@@ -6207,53 +6200,6 @@ window.AdvincedAPI={API_BASE,USER_ID,setLang,setTheme,navigate,show,applyRouteFr
 <style id="project-actions-final-fix">
 #screen-project .project-actions .btn,
 #pd-actions .btn{cursor:pointer}
-
-/* Кнопки проекта: Аналитика + Удалить всегда в одном ряду 1:1 во всех состояниях */
-#pd-actions.btn-stack,
-#screen-project #pd-actions{
-  display:flex !important;
-  flex-direction:column !important;
-  gap:10px !important;
-  width:100% !important;
-  box-sizing:border-box !important;
-}
-#pd-actions .btn-row,
-#pd-actions .pd-actions-row{
-  display:grid !important;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
-  gap:10px !important;
-  width:100% !important;
-  margin:0 !important;
-  padding:0 !important;
-  box-sizing:border-box !important;
-  align-items:stretch !important;
-}
-#pd-actions .btn-row > .btn,
-#pd-actions .pd-actions-row > .btn{
-  width:100% !important;
-  min-width:0 !important;
-  max-width:none !important;
-  grid-column:auto !important;
-  grid-row:auto !important;
-  flex:none !important;
-  align-self:stretch !important;
-  box-sizing:border-box !important;
-}
-#pd-actions > .btn,
-#pd-actions > .btn.wide,
-#pd-actions > .btn.primary{
-  width:100% !important;
-  grid-column:auto !important;
-  display:flex !important;
-}
-#pd-actions .pd-delete-btn,
-#pd-actions .btn[data-pa="delete"]{
-  background:#e53935 !important;
-  border-color:#e53935 !important;
-  color:#fff !important;
-  width:100% !important;
-  grid-column:auto !important;
-}
 </style>
 <script id="project-actions-final-fix-script">
 (function(){
@@ -6353,15 +6299,10 @@ window.AdvincedAPI={API_BASE,USER_ID,setLang,setTheme,navigate,show,applyRouteFr
 
 .menu-back-bar{
   display:none;
-  flex-direction:row;
-  justify-content:space-between;
-  align-items:center;
-  width:100%;
-  box-sizing:border-box;
+  justify-content:flex-start;
   margin:0 0 12px;
   min-height:34px;
   pointer-events:none;
-  gap:8px;
 }
 .menu-back-bar.show{display:flex}
 .menu-back-btn{
@@ -6376,7 +6317,6 @@ window.AdvincedAPI={API_BASE,USER_ID,setLang,setTheme,navigate,show,applyRouteFr
   font-weight:600;
   cursor:pointer;
   box-shadow:var(--shadow);
-  flex:0 0 auto;
 }
 
 .section-title{
