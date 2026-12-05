@@ -1479,8 +1479,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
       <div class="section-title" data-i18n="staff_set_balance">Изменить баланс</div>
       <div class="form-group" style="margin-bottom:8px">
         <label class="form-label" data-i18n="staff_new_balance">Новый баланс</label>
-        <input class="form-input" type="number" inputmode="decimal" step="0.01" id="staff-bal-input" placeholder="0.00" autocomplete="off" style="pointer-events:auto;-webkit-user-select:text;user-select:text"/>
-        <div id="staff-bal-current" class="hint" style="margin-top:6px;font-size:12px"></div>
+        <input class="form-input" type="text" inputmode="decimal" id="staff-bal-input" placeholder="0.00" autocomplete="off"/>
+        <div id="staff-bal-current" class="hint" style="margin-top:6px"></div>
         <div id="staff-bal-error" class="field-error" style="display:none"></div>
       </div>
       <button type="button" class="btn primary wide" id="staff-bal-apply" data-i18n="apply">Применить</button>
@@ -3281,6 +3281,7 @@ function formatTxDate(s){
 }
 function openTxDetail(tx){
   const body=document.getElementById("tx-detail-body");
+  if(!body) return;
   const amountLabel=(()=>{
     try{
       const a=t("amount_rub"); if(a&&a!=="amount_rub") return a;
@@ -3294,24 +3295,35 @@ function openTxDetail(tx){
     }catch(e){}
     return "Дата и время";
   })();
-  const rows=[
-    [t("tx_type")||"Тип",txTypeLabel(tx.type||tx.kind)],
-    [amountLabel,money(tx.amount)],
-    [dateLabel,formatTxDate(tx.created_at)],
-    [t("operation_id")||"Id операции","#"+(tx.id||"—")],
-  ];
-  if(tx.method)rows.push([t("method")||"Способ",tx.method]);
+  const typeTxt=panelEsc(txTypeLabel(tx.type||tx.kind));
+  const amtTxt=panelEsc(money(tx.amount));
+  const dateTxt=panelEsc(formatTxDate(tx.created_at));
+  const idTxt=panelEsc("#"+(tx.id||"—"));
+  let html="";
+  html+='<div class="row"><span class="k">'+panelEsc(t("tx_type")||"Тип")+'</span><span class="v">'+typeTxt+'</span></div>';
+  html+='<div class="row"><span class="k">'+panelEsc(amountLabel)+'</span><span class="v">'+amtTxt+'</span></div>';
+  html+='<div class="row"><span class="k">'+panelEsc(dateLabel)+'</span><span class="v">'+dateTxt+'</span></div>';
+  html+='<div class="row"><span class="k">'+panelEsc(t("operation_id")||"Id операции")+'</span><span class="v">'+idTxt+'</span></div>';
+  if(tx.method){
+    html+='<div class="row"><span class="k">'+panelEsc(t("method")||"Способ")+'</span><span class="v">'+panelEsc(tx.method)+'</span></div>';
+  }
   const proj=parseTxProject(tx);
   if(proj){
     const label=panelEsc(proj.name||("#"+proj.id));
-    rows.push([t("projects")||"Проект",
-      '<a class="uname-link" href="#" data-tx-project="'+panelEsc(String(proj.id))+'">'+label+'</a>']);
+    html+='<div class="row"><span class="k">'+panelEsc(t("projects")||"Проект")+'</span><span class="v"><a class="uname-link" href="#" data-tx-project="'+panelEsc(String(proj.id))+'">'+label+'</a></span></div>';
   }
-  // comment only if not purely technical project marker
-  if(tx.comment && !/^\s*(purchase|sale|order_complete|subscription_)\b/i.test(String(tx.comment))){
-    rows.push([t("comment")||"Комментарий", panelEsc(tx.comment)]);
+  if(tx.comment){
+    const c=String(tx.comment);
+    // hide purely technical auto-comments when project already shown
+    const tech=/^\s*(purchase|sale)\s+project#\d+/i.test(c) || /^\s*(order_complete|subscription_(debit|credit))\b/i.test(c);
+    if(!tech || !proj){
+      html+='<div class="row"><span class="k">'+panelEsc(t("comment")||"Комментарий")+'</span><span class="v">'+panelEsc(c)+'</span></div>';
+    }
   }
-  body.innerHTML=rows.map(r=>'<div class="row"><span class="k">'+panelEsc(r[0])+'</span><span class="v">'+r[1]+"</span></div>").join("");
+  if(tx.status){
+    html+='<div class="row"><span class="k">'+panelEsc(t("status")||"Статус")+'</span><span class="v">'+panelEsc(tx.status)+'</span></div>';
+  }
+  body.innerHTML=html;
   body.querySelectorAll("[data-tx-project]").forEach(a=>{
     a.addEventListener("click", function(ev){
       ev.preventDefault();
@@ -3325,26 +3337,55 @@ function openTxDetail(tx){
 }
 async function loadRequests(){
   const box=document.getElementById("req-list");
+  if(!box) return;
   if(!USER_ID){box.innerHTML='<div class="empty">'+t("no_transactions")+"</div>";return}
   try{
     let items=[];
+    // 1) ledger transactions
     try{
       const data=await apiGet("/api/miniapp/transactions?user_id="+encodeURIComponent(USER_ID));
-      items=data.transactions||[];
-    }catch(e1){
-      const data=await apiGet("/api/miniapp/requests?user_id="+encodeURIComponent(USER_ID));
-      items=(data.requests||[]).map(r=>({
-        id:r.id,type:r.type,amount:r.amount,method:r.method,comment:r.comment,created_at:r.created_at,kind:r.type
+      items=(data.transactions||[]).map(r=>({
+        id:r.id,
+        type:r.type||r.kind,
+        kind:r.kind||r.type,
+        amount:r.amount,
+        method:r.method,
+        comment:r.comment,
+        created_at:r.created_at,
+        project_id:r.project_id,
+        project_name:r.project_name,
+        status:r.status,
+        _src:"tx"
       }));
-    }
-    // only allowed types
+    }catch(e1){}
+    // 2) deposit/withdraw requests — merge, avoid duplicates by id+type
+    try{
+      const data=await apiGet("/api/miniapp/requests?user_id="+encodeURIComponent(USER_ID));
+      const seen=new Set(items.map(x=>String(x._src)+":"+String(x.id)+":"+String(x.type||x.kind||"")));
+      (data.requests||[]).forEach(r=>{
+        const typ=String(r.type||"").toLowerCase();
+        const key="req:"+String(r.id)+":"+typ;
+        if(seen.has(key)) return;
+        seen.add(key);
+        items.push({
+          id:r.id,type:typ,kind:typ,amount:r.amount,method:r.method||r.method_label,
+          comment:r.comment,created_at:r.created_at||r.updated_at,status:r.status,_src:"req"
+        });
+      });
+    }catch(e2){}
     const allow=new Set(["deposit","withdraw","purchase","sale","monetization","salary","admin","income","expense"]);
     items=items.filter(x=>allow.has(String(x.type||x.kind||"").toLowerCase()));
+    // newest first
+    items.sort((a,b)=>{
+      const ta=String(a.created_at||"");
+      const tb=String(b.created_at||"");
+      return tb.localeCompare(ta);
+    });
     if(!items.length){box.innerHTML='<div class="empty">'+t("no_transactions")+"</div>";return}
     box.innerHTML=items.map((r,idx)=>{
       const typ=txTypeLabel(r.type||r.kind);
       const amt=money(r.amount);
-      return '<div class="item" data-tx="'+idx+'"><div class="name">'+typ+' · '+amt+'</div><div class="sub">'+formatTxDate(r.created_at)+"</div></div>";
+      return '<div class="item" data-tx="'+idx+'"><div class="name">'+panelEsc(typ)+' · '+panelEsc(amt)+'</div><div class="sub">'+panelEsc(formatTxDate(r.created_at))+"</div></div>";
     }).join("");
     box.querySelectorAll("[data-tx]").forEach(el=>{
       el.onclick=()=>openTxDetail(items[Number(el.getAttribute("data-tx"))]);
@@ -4252,8 +4293,7 @@ function openStaffBalanceMenu(u){
     input.value="";
     input.removeAttribute("readonly");
     input.removeAttribute("disabled");
-    input.style.pointerEvents="auto";
-    try{ setTimeout(function(){ try{input.focus();input.click();}catch(e){} }, 80); }catch(e){}
+    try{ setTimeout(function(){ try{input.focus();}catch(e){} }, 50); }catch(e){}
   }
   if(err){err.style.display="none";err.textContent=""}
   if(cur) cur.textContent=(t("staff_balance_now")||"Баланс сейчас")+": "+Number(u.balance||0).toFixed(2)+" ₽";
