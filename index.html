@@ -4785,32 +4785,21 @@ async function loadModBuyOpen(){
       const rawName=String(it.name||("#"+it.id));
       const name=panelEsc(rawName);
       const letter=panelEsc(rawName.replace(/^@/,"").charAt(0).toUpperCase()||"#");
-      const bal=Number(it.owner_balance||0).toFixed(2);
-      const cap=it.balance_subs_capacity!=null?Number(it.balance_subs_capacity):null;
-      const cur=it.current_subs||0, tgt=it.target_subs||0;
-      const capTxt=(cap==null||!isFinite(cap))?"—"
-        :((t("order_capacity_full")||"Хватит на {n} подписок").replace("{n}",String(cap)));
-      const un=(it.owner_username||"").replace(/^@/,"");
-      const ownerHtml=un
-        ?('<a class="uname-link" href="https://t.me/'+encodeURIComponent(un)+'" data-tg="'+panelEsc(un)+'">@'+panelEsc(un)+'</a>')
-        :'';
-      const prev=(t("order_current")||"Выполнено")+': '+cur+'/'+tgt+' · '+(t("order_client_balance")||"Баланс")+': '+bal+' ₽';
+      const cur=Number(it.current_subs||0)||0;
+      const tgt=Number(it.target_subs||0)||0;
+      let remain=it.remain_subs!=null?Number(it.remain_subs): (tgt>0?Math.max(0,tgt-cur):0);
+      if(!isFinite(remain)) remain=0;
+      // «Осталось 1000/1000» — осталось / цель
+      const prev=(t("order_remain")||"Осталось")+" "+remain+"/"+ (tgt||remain);
       return '<div class="chat-tg-row" data-order-id="'+it.id+'">'
         +'<div class="chat-tg-avatar">'+letter+'</div>'
         +'<div class="chat-tg-body">'
-        +'<div class="chat-tg-top"><div class="chat-tg-name">'+name+'</div>'
-        +'<div class="chat-tg-time">'+panelEsc(capTxt)+'</div></div>'
-        +'<div class="chat-tg-bottom"><div class="chat-tg-preview">'+panelEsc(prev)+(ownerHtml?(' · '+ownerHtml):'')+'</div></div>'
+        +'<div class="chat-tg-top"><div class="chat-tg-name">'+name+'</div></div>'
+        +'<div class="chat-tg-bottom"><div class="chat-tg-preview">'+panelEsc(prev)+'</div></div>'
         +'</div></div>';
     }).join("")+'</div>';
     box.querySelectorAll("[data-order-id]").forEach(el=>{
-      el.onclick=function(e){
-        if(e.target&&e.target.closest&&e.target.closest("a.uname-link"))return;
-        openModBuyOrder(Number(el.getAttribute("data-order-id")));
-      };
-    });
-    box.querySelectorAll("a.uname-link[data-tg]").forEach(a=>{
-      a.onclick=function(e){e.preventDefault();e.stopPropagation();const u=a.getAttribute("data-tg");if(u){try{openTgLink("https://t.me/"+u)}catch(err){window.open("https://t.me/"+u,"_blank")}}};
+      el.onclick=function(){ openModBuyOrder(Number(el.getAttribute("data-order-id"))); };
     });
   }catch(e){
     box.innerHTML='<div class="empty">'+panelEsc(e.message||e)+'</div>';
