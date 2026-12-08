@@ -3427,10 +3427,10 @@ function startEventLoop(){
 let _meCacheAt=0,_meInflight=null;
 async function loadMe(force){
   if(typeof isDemoMode==="function"&&isDemoMode()){
-    var me={user_id:DEMO_USER_ID,balance:100,role:0,username:"ivanivanov",first_name:"Иван",last_name:"Иванов",lang:(state.lang||"ru")};
-    state.me=me; try{applyBalanceUI(100);}catch(e){}
+    var _dme={user_id:DEMO_USER_ID,balance:100,role:0,username:"ivanivanov",first_name:"Иван",last_name:"Иванов",lang:(state.lang||"ru")};
+    state.me=_dme; try{applyBalanceUI(100);}catch(e){}
     try{ var pr=document.getElementById("p-role"); if(pr) pr.textContent=roleName(0); var bp=document.getElementById("btn-panel"); if(bp) bp.style.display="none"; }catch(e){}
-    return me;
+    return _dme;
   }
 
   if(!USER_ID){
@@ -3601,8 +3601,8 @@ function openTxDetail(tx){
 }
 async function loadRequests(){
   if(typeof isDemoMode==="function"&&isDemoMode()){
-    var box=document.getElementById("req-list");
-    if(box) box.innerHTML='<div class="empty">'+(t("no_transactions")||"Нет транзакций")+'</div>';
+    var _demoReqBox=document.getElementById("req-list");
+    if(_demoReqBox) _demoReqBox.innerHTML='<div class="empty">'+(t("no_transactions")||"Нет транзакций")+'</div>';
     return;
   }
 
@@ -3698,17 +3698,17 @@ async function loadRequests(){
 }
 async function loadProjects(){
   if(typeof isDemoMode==="function"&&isDemoMode()){
-    var list=document.getElementById("proj-list");
-    var meta=document.getElementById("proj-meta");
-    var items=getDemoProjects();
-    state.projectsCache=items;
-    if(meta) meta.textContent=items.length+" / —";
-    if(list){
-      list.innerHTML=items.map(function(p){
+    var _dl=document.getElementById("proj-list");
+    var _dm=document.getElementById("proj-meta");
+    var _items=getDemoProjects();
+    state.projectsCache=_items;
+    if(_dm) _dm.textContent=_items.length+" / —";
+    if(_dl){
+      _dl.innerHTML=_items.map(function(p){
         var sub=String(p.role)==="advertiser"?"Покупка · ТГК":"Продажа · Бот";
         return '<div class="item" data-pid="'+p.id+'"><div class="name">'+panelEsc(p.name)+'</div><div class="sub">'+panelEsc(sub)+'</div></div>';
       }).join("");
-      list.querySelectorAll("[data-pid]").forEach(function(el){ el.onclick=function(){ openProject(Number(el.getAttribute("data-pid"))); }; });
+      _dl.querySelectorAll("[data-pid]").forEach(function(el){ el.onclick=function(){ openProject(Number(el.getAttribute("data-pid"))); }; });
     }
     return;
   }
@@ -4151,18 +4151,18 @@ async function renderSnippetFileStep(pid, alreadyInstalled){
 
 async function openProject(pid){
   if(typeof isDemoMode==="function"&&isDemoMode()){
-    var items=getDemoProjects();
-    var p=items.find(function(x){return Number(x.id)===Number(pid);})||items[0];
-    state.currentProjectId=p.id; show("project");
-    document.getElementById("pd-title").textContent=p.name||"";
-    var body='<div class="project-detail-name">'+panelEsc(p.name)+'</div>';
-    body+='<div><b>Сотрудничество:</b> '+(p.role==="advertiser"?"Покупка":"Продажа")+'</div>';
-    body+='<div><b>Ресурс:</b> '+(p.resource_type==="channel"?"Канал":"Бот")+'</div>';
-    if(p.role==="advertiser") body+='<div><b>Подписки:</b> '+Number(p.current_subs||0)+'/'+Number(p.target_subs||0)+'</div>';
-    document.getElementById("pd-body").innerHTML=body;
-    var act=document.getElementById("pd-actions");
-    if(act){ act.innerHTML='<button class="btn primary wide" type="button" id="demo-proj-act">'+(t("btn_start")||"Запустить")+'</button>';
-      var b=document.getElementById("demo-proj-act"); if(b) b.onclick=function(){ demoGuard(); };
+    var _ditems=getDemoProjects();
+    var _dp=_ditems.find(function(x){return Number(x.id)===Number(pid);})||_ditems[0];
+    state.currentProjectId=_dp.id; show("project");
+    document.getElementById("pd-title").textContent=_dp.name||"";
+    var _dhtml='<div class="project-detail-name">'+panelEsc(_dp.name)+'</div>';
+    _dhtml+='<div><b>Сотрудничество:</b> '+(_dp.role==="advertiser"?"Покупка":"Продажа")+'</div>';
+    _dhtml+='<div><b>Ресурс:</b> '+(_dp.resource_type==="channel"?"Канал":"Бот")+'</div>';
+    if(_dp.role==="advertiser") _dhtml+='<div><b>Подписки:</b> '+Number(_dp.current_subs||0)+'/'+Number(_dp.target_subs||0)+'</div>';
+    document.getElementById("pd-body").innerHTML=_dhtml;
+    var _dact=document.getElementById("pd-actions");
+    if(_dact){ _dact.innerHTML='<button class="btn primary wide" type="button" id="demo-proj-act">'+(t("btn_start")||"Запустить")+'</button>';
+      var _db=document.getElementById("demo-proj-act"); if(_db) _db.onclick=function(){ demoGuard(); };
     }
     return;
   }
