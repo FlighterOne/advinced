@@ -1047,7 +1047,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
 #pc-body .muted{margin-bottom:10px}
 </style>
 
-<style>.btn.danger,.btn.danger.wide{background:#e53935!important;border-color:#c62828!important;color:#fff!important}</style>
+<style>.btn.danger,.btn.danger.wide{background:#e53935!important;border-color:#c62828!important;color:#fff!important}#btn-withdraw{display:none!important}
+</style>
 </head>
 <body>
 
@@ -1217,7 +1218,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
       </div>
       <div class="btn-row">
         <button class="btn primary" id="btn-deposit" data-i18n="deposit">Пополнение</button>
-        <button class="btn" id="btn-withdraw" data-i18n="withdraw">Вывод</button>
+        <button class="btn" id="btn-withdraw" data-i18n="withdraw" style="display:none" hidden aria-hidden="true">Вывод</button>
       </div>
       <div class="panel" style="margin-top:12px">
         <h2 data-i18n="my_transactions">Мои транзакции</h2>
