@@ -1057,6 +1057,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
     <h2>Sign in</h2>
     <p class="sub">Sign in with Telegram to use Advinced Management on the web. In the Telegram Mini App, access is automatic.</p>
     <div class="login-widget-wrap" id="login-widget-wrap"><span class="hint">Loading…</span></div>
+    <p class="login-alt-link" id="login-alt-open" style="margin:14px 0 0;font-size:14px;font-weight:600;color:var(--brand);cursor:pointer">Войти через код сессии</p>
+    <div id="login-alt-panel" style="display:none;margin-top:14px;text-align:left">
+      <label class="form-label" style="margin-bottom:6px">Код сессии</label>
+      <input class="form-input" id="login-alt-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Код сессии" style="text-align:center;letter-spacing:.08em"/>
+      <div id="login-alt-error" class="field-error" style="display:none;margin-top:6px"></div>
+      <button type="button" class="btn primary wide" id="login-alt-submit" style="margin-top:10px">Войти</button>
+    </div>
     <p class="muted">By continuing you agree to our <a href="https://advinced.site/privacy/privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
   </div>
 </div>
@@ -1223,7 +1230,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
       <div class="section-title" data-i18n="deposit">Пополнение</div><div class="panel">
         <div class="form-group">
           <label class="form-label" data-i18n="amount_rub">Сумма (₽)</label>
-          <input class="form-input" id="dep-amount" type="number" min="1" step="0.01" placeholder="100" inputmode="decimal"/>
+          <input class="form-input" id="dep-amount" type="number" min="50" step="0.01" placeholder="50" inputmode="decimal"/>
         </div>
         <div class="form-group">
           <label class="form-label" data-i18n="method">Способ оплаты</label>
@@ -1258,7 +1265,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
           <div class="row total"><span data-i18n="total_to_pay">Итого к оплате</span><span id="dc-total">—</span></div>
         </div>
         <div class="muted" id="dc-requisites" style="margin:10px 0"></div>
-        <button class="btn primary wide" id="dc-pay" data-i18n="pay">Оплатить</button>
+        <div id="dc-platega-note" style="margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--brand-soft)">
+          <div style="font-weight:600;font-size:14px;line-height:1.45">На данный момент оплата согласовывается с Platega.io</div>
+        </div>
+        <button class="btn primary wide" id="dc-pay" data-i18n="pay" style="display:none">Оплатить</button>
         <div class="muted" id="dc-status" style="margin-top:10px"></div>
       </div>
     </div>
@@ -1268,7 +1278,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
       <div class="section-title" data-i18n="withdraw">Вывод</div><div class="panel">
         <div class="form-group">
           <label class="form-label" data-i18n="amount_rub">Сумма (₽)</label>
-          <input class="form-input" id="wd-amount" type="number" min="5" step="0.01" placeholder="100" inputmode="decimal"/>
+          <input class="form-input" id="wd-amount" type="number" min="100" step="0.01" placeholder="100" inputmode="decimal"/>
         </div>
         <div class="form-group">
           <label class="form-label" data-i18n="method">Способ вывода</label>
@@ -1916,7 +1926,81 @@ function openTgLink(url){
   openExternal(url);
 }
 
-const API_BASE="https://advinced-advinced.waw0.amvera.tech";
+const API_BASE=(function(){
+  try{
+    var m=document.querySelector('meta[name="advinced-api-base"]');
+    if(m&&m.content) return String(m.content).replace(/\/$/,"");
+  }catch(e){}
+  try{
+    if(window.__ADVINCED_API_BASE) return String(window.__ADVINCED_API_BASE).replace(/\/$/,"");
+  }catch(e){}
+  // same-origin first (site/miniapp on Amvera), else public API host
+  try{
+    if(location&&location.origin&&/^https?:/i.test(location.origin)) return location.origin.replace(/\/$/,"");
+  }catch(e){}
+  return "https://advinced-advinced.waw0.amvera.tech";
+})();
+
+const MIN_DEPOSIT=50, MIN_WITHDRAW=100;
+const DEMO_SESSION_CODE="019087";
+const DEMO_USER_ID=-19087;
+var __demoMode=false;
+function isDemoMode(){
+  try{
+    if(__demoMode) return true;
+    if(Number(USER_ID)===DEMO_USER_ID) return true;
+    var s=typeof loadWebSession==="function"?loadWebSession():null;
+    if(s&&(s.demo||s.token==="demo-session-019087")) return true;
+  }catch(e){}
+  return false;
+}
+function demoBlockedMsg(){ return "Это действие недоступно. Выполните вход через Telegram в СВОЙ аккаунт."; }
+function demoGuard(){ if(!isDemoMode()) return false; try{alert(demoBlockedMsg());}catch(e){} return true; }
+function getDemoProjects(){
+  return [
+    {id:-101,name:"Demo Bot Sales",role:"monetize",resource_type:"bot",status:"active",enabled:1,bot_username:"demo_bot",current_subs:0,target_subs:1000,total_subs:0,total_starts:12,channels_count:2,snippet_status:"installed",snippet_installed:1,topic:"Инструменты",admin_status:"ok"},
+    {id:-102,name:"Demo Channel Ads",role:"advertiser",resource_type:"channel",status:"active",enabled:1,resource_url:"https://t.me/demo_channel",current_subs:120,target_subs:1000,remaining_subs:880,price_per_sub:3,topic:"Новости",admin_status:"ok",themes_json:"[]"}
+  ];
+}
+function enterDemoSession(){
+  __demoMode=true; __isMiniApp=false; __webSessionToken="demo-session-019087"; USER_ID=DEMO_USER_ID;
+  try{ saveWebSession({token:"demo-session-019087",user_id:DEMO_USER_ID,demo:true,expires_at:new Date(Date.now()+7*864e5).toISOString(),photo_url:"",username:"ivanivanov",first_name:"Иван",last_name:"Иванов",last_ok:new Date().toISOString()}); }catch(e){}
+  try{ applyBalanceUI(100); }catch(e){}
+  try{ var pr=document.getElementById("p-role"); if(pr) pr.textContent=roleName(0); var bp=document.getElementById("btn-panel"); if(bp) bp.style.display="none"; }catch(e){}
+  try{ setAvatar(); }catch(e){}
+  try{ goAfterLogin(); }catch(e){ try{hideLoginOverlay();}catch(e2){} try{show("main",false);}catch(e3){} }
+}
+function wireLoginAlt(){
+  var open=document.getElementById("login-alt-open");
+  var panel=document.getElementById("login-alt-panel");
+  var inp=document.getElementById("login-alt-code");
+  var err=document.getElementById("login-alt-error");
+  var btn=document.getElementById("login-alt-submit");
+  if(open&&!open._wired){ open._wired=true; open.onclick=function(e){ e.preventDefault(); if(panel) panel.style.display=(panel.style.display==="none"||!panel.style.display)?"":"none"; try{if(inp)inp.focus();}catch(x){} }; }
+  function tryCode(){
+    var code=String((inp&&inp.value)||"").trim();
+    if(err){ err.style.display="none"; err.textContent=""; }
+    if(code===DEMO_SESSION_CODE){ enterDemoSession(); return; }
+    if(err){ err.textContent="Неверный код сессии"; err.style.display="block"; }
+  }
+  if(btn&&!btn._wired){ btn._wired=true; btn.onclick=tryCode; }
+  if(inp&&!inp._wired){ inp._wired=true; inp.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); tryCode(); }}); }
+}
+function wireDemoGuards(){
+  var cb=document.getElementById("btn-proj-create");
+  if(cb&&!cb._demoWired){ cb._demoWired=true; cb.addEventListener("click",function(ev){ if(isDemoMode()){ ev.preventDefault(); ev.stopPropagation(); demoGuard(); } }, true); }
+  ["support-chat-send","panel-support-chat-send","job-submit"].forEach(function(id){
+    var el=document.getElementById(id); if(el&&!el._demoWired){ el._demoWired=true; el.addEventListener("click",function(ev){ if(isDemoMode()){ ev.preventDefault(); ev.stopPropagation(); demoGuard(); } }, true); }
+  });
+}
+try{ document.addEventListener("DOMContentLoaded", function(){ wireLoginAlt(); wireDemoGuards(); }); }catch(e){}
+try{ setTimeout(function(){ wireLoginAlt(); wireDemoGuards(); }, 50); }catch(e){}
+try{
+  var _ds=typeof loadWebSession==="function"?loadWebSession():null;
+  if(_ds&&(_ds.demo||_ds.token==="demo-session-019087")){ __demoMode=true; USER_ID=DEMO_USER_ID; __webSessionToken="demo-session-019087"; try{applyBalanceUI(100);}catch(e){} }
+}catch(e){}
+
+
 const ROLE_INTERN=3;
 const ROLE_NAMES={0:"user",1:"partner",2:"corp",3:"intern",4:"mod",5:"admin",6:"owner"};
 const FEE={sbp:0.085,card:0.085,crypto:0.05,stars:0.0};
@@ -1982,7 +2066,7 @@ function baseI18n(o){return Object.assign({
 },o||{})}
 const I18N={
 ru:baseI18n({mod_tickets:"Обращения",mod_tickets_empty:"Заявок на рассмотрении нет",analytics_ads:"Реклама",ads_tab_stats:"Статистика",ads_tab_partners:"Партнёры",ads_invited_total:"Приглашено партнёрами всего",ads_pay1_total:"1-степенные платежи",ads_pay1_10d:"1-степенные за 10 дн.",ads_pay2_total:"2-степенные платежи",ads_pay2_10d:"2-степенные за 10 дн.",ads_spend_total:"Потрачено на рекламу всего",ads_spend_1:"Траты на 1-степенные",ads_spend_2:"Траты на 2-степенные",ads_default_level_label:"Уровень партнёров по умолчанию",ads_level:"Уровень",ads_refs_total:"Рефералов",no_partners:"Нет партнёров с промокодом",no_messages:"Нет сообщений",send:"Отправить",support_msg_ph:"Сообщение…",staff_label:"Сотрудник",download_excel:"Скачать Excel",snippet_pick_lang:"Выберите язык бота",snippet_pick_lib:"Выберите библиотеку",snippet_download:"Скачать файл",snippet_instruction:"Инструкция",cancel:"Отмена",an_all_period:"За весь период",an_period:"Период",an_revenue:"Оборот и выручка",an_other:"Другое",an_total:"всего",an_rev_detail:"Пополнения и выводы",an_net:"Итого",an_gross:"Валовая прибыль",an_operating:"Операционная прибыль (−20%)",an_net_usn:"Чистая прибыль (−15% УСН)",snippet_installed:"Сниппет установлен",snippet_not_installed:"Сниппет не установлен",snippet_reset:"Сбросить статус",snippet_mark:"Отметить установленным",snippet_hint_ok:"Файл сниппета уже отмечен как установленный.",snippet_hint_get:"Получите файл сниппета в Telegram-боте, вставьте в своего бота, затем отметьте установку.",staff_show_all:"Все сотрудники",staff_all:"Все сотрудники",mod_queue_empty:"Заявок на рассмотрении нет",method_sbp:"SBP",method_crypto:"Криптовалюта",method_stars:"Telegram звёзды",mod_sell:"Продажа",mod_buy:"Покупка",mod_buy_apps:"Заявки",mod_buy_open:"Открытые",mod_buy_order:"Заказ",mod_buy_open_empty:"Нет открытых заказов",order_target:"Нужно подписок",order_current:"Выполнено",order_remain:"Осталось",order_price:"Цена за подписку",order_client_balance:"Баланс клиента",order_capacity:"Хватит на {n} подписок",order_capacity_full:"Хватит на {n} подписок",order_complete:"Завершить",order_partial:"Завершить частично",order_partial_hint:"Сколько подписок выполнено",order_themes:"Темы",order_daily:"Дневной лимит",order_hourly:"В час",proj_err_balance:"Недостаточно средств. Пополните баланс",goal_reached_title:"Цель по подпискам выполнена",goal_reached_hint:"Заказ остановлен. Укажите новую цель — счётчик начнётся с нуля. История сохранится в аналитике.",goal_reached_ph:"Новая цель (число)",goal_reached_save:"Сохранить цель",goal_reached_ok:"Цель обновлена",mod_tx:"Транзакции",an_expenses:"Расходы",an_income:"Доходы",an_projects:"Проекты",approve:"Одобрить",reject:"Отклонить",empty:"Нет заявок",btn_snippet:"Сниппет",btn_delete:"Удалить",btn_start:"Запустить",btn_stop:"Остановить",proj_err_moderation:"Проект на модерации",proj_err_rejected:"Проект отклонён",proj_err_snippet:"Сниппет не установлен",proj_err_balance:"Недостаточно средств. Пополните баланс",err_not_channel_admin:"Бот не в администраторах канала",admin_ok:"В админах",admin_no:"Не в админах",admin_unk:"Админ статус",confirm_delete:"Удалить проект?",staff_change_role:"Изменить роль",staff_set_balance:"Изменить баланс",staff_new_balance:"Новый баланс",staff_balance_now:"Баланс сейчас",staff_invalid_balance:"Введите число",staff_ban:"Заблокировать",staff_unban:"Разблокировать",staff_ban_reason:"Причина",staff_ban_days:"Срок (дней)",staff_ban_forever:"Навсегда",staff_ban_reason_required:"Укажите причину",staff_ban_until:"До",staff_remove_role:"Снять с должности",staff_list:"Список",staff_add:"Добавить",staff_apps:"Заявки",staff_enter_id:"ID пользователя",staff_search:"Найти",staff_not_found:"Пользователь не найден",staff_invalid_id:"Введите числовой ID",staff_apps_empty:"Нет заявок",staff_no_rights:"Недостаточно прав",insufficient_rights:"У вас недостаточно прав для этой функции",staff_mandatory:"Обязательный пользователь",role_partner:"Партнер",role_corp:"Корп",role_intern:"Стажер",role_mod:"Модер",role_admin:"Админ",role_owner:"Владелец",logout:"Выйти",ref_my_code:"Мой реферальный код",save:"Сохранить",apply:"Применить",ref_stats_line:"Уровень: {level} · Рефералов: {total} · За 10 дней: {d10} · Заработано: {earn} ₽",ref_stat_level:"Уровень",ref_stat_refs:"Рефералов",ref_stat_10d:"За 10 дней",ref_stat_earned:"Заработано",ref_apply_title:"Применить промокод",back:"Назад",balance:"Баланс",settings:"Настройки",projects:"Проекты",help:"Помощь",support:"Поддержка",panel:"Панель",
-language:"Язык",theme:"Тема",theme_light:"Светлая",theme_dark:"Тёмная",theme_auto:"Как в Telegram",original:"Оригинал",collab_ads:"Реклама",collab_work:"Работа",write_manager:"Написать менеджеру",application_form:"Составить анкету",job_form_title:"Анкета",fio:"ФИО",age_min16:"Возраст (минимум 16)",employment:"Занятость",school:"Школьник",student:"Студент",working:"Работаю",retired:"На пенсии",searching:"В поиске",username:"Username",phone_number:"Номер телефона",email:"Почта",submit_app:"Отправить анкету",role_mod:"Модератор",salary:"Зарплата",hours:"ч",hire_shifts_req:"Смены",hire_shifts_week:"в неделю",internship:"Стажировка",period:"Срок",month:"мес.",intern_shift:"Смена стажёра",intern_pay:"Оплата стажёра",hire_duties:"Обязанности",duty_mod_listings:"Модерация объявлений",duty_mod_complaints:"Модерация жалоб",job_form_required:"Заполните обязательные поля",job_form_sent:"Анкета отправлена",collab_ads_hint:"Размещение рекламы и партнёрские материалы — напишите менеджеру.",support_ticket:"Написать обращение",support_chat_manager:"Чат с менеджером",support_manager:"Менеджер в Telegram",support_bot:"Бот поддержки",support_mail:"Написать на почту",support_hire:"Сотрудничать",ads_and_jobs:"Реклама и вакансии",support_faq:"FAQ",support_privacy:"Политика конфиденциальности",support_terms:"Пользовательское соглашение",support_other_info:"Другая информация",support_other_info_empty:"Раздел в разработке",manager_eta:"*менеджер напишет вам в течение 96ч",message_ph:"Сообщение...",send:"Отправить",support_chat_empty:"Напишите первое сообщение",on_moderation:"на модерации",status:"Статус",no_projects:"Нет проектов",btn_start:"Запустить",btn_stop:"Остановить",my_transactions:"Мои транзакции",no_transactions:"Нет транзакций",date_today:"Сегодня",date_yesterday:"Вчера",date_day_before:"Позавчера",date_year_suffix:"г.",transaction:"Транзакция",close:"Закрыть",tx_type:"Тип",date_time:"Дата и время",operation_id:"Id операции",tx_deposit:"Пополнение",tx_withdraw:"Вывод",tx_purchase:"Покупка",tx_sale:"Продажа",tx_monetization:"Монетизация",tx_salary:"Зарплата",tx_admin:"Изменение баланса админом",
+language:"Язык",theme:"Тема",theme_light:"Светлая",theme_dark:"Тёмная",theme_auto:"Как в Telegram",original:"Оригинал",collab_ads:"Реклама",collab_work:"Работа",write_manager:"Написать менеджеру",application_form:"Составить анкету",job_form_title:"Анкета",fio:"ФИО",age_min16:"Возраст (минимум 16)",employment:"Занятость",school:"Школьник",student:"Студент",working:"Работаю",retired:"На пенсии",searching:"В поиске",username:"Username",phone_number:"Номер телефона",email:"Почта",submit_app:"Отправить анкету",role_mod:"Модератор",salary:"Зарплата",hours:"ч",hire_shifts_req:"Смены",hire_shifts_week:"в неделю",internship:"Стажировка",period:"Срок",month:"мес.",intern_shift:"Смена стажёра",intern_pay:"Оплата стажёра",hire_duties:"Обязанности",duty_mod_listings:"Модерация объявлений",duty_mod_complaints:"Модерация жалоб",job_form_required:"Заполните обязательные поля",job_form_sent:"Анкета отправлена",collab_ads_hint:"Размещение рекламы и партнёрские материалы — напишите менеджеру.",support_ticket:"Написать обращение",support_chat_manager:"Чат с менеджером",support_manager:"Менеджер в Telegram",support_bot:"Бот поддержки",support_mail:"Написать на почту",support_hire:"Сотрудничать",ads_and_jobs:"Реклама и вакансии",support_faq:"FAQ",support_privacy:"Политика конфиденциальности",support_terms:"Пользовательское соглашение",support_other_info:"Другая информация",support_other_info_empty:"Раздел в разработке",manager_eta:"*менеджер напишет вам в течение 96ч",message_ph:"Сообщение...",send:"Отправить",support_chat_empty:"Напишите первое сообщение",on_moderation:"на модерации",status:"Статус",no_projects:"Нет проектов",btn_start:"Запустить",btn_stop:"Остановить",my_transactions:"Мои транзакции",no_transactions:"Нет транзакций",min_deposit:"Минимум пополнения",min_withdraw:"Минимум вывода",date_today:"Сегодня",date_yesterday:"Вчера",date_day_before:"Позавчера",date_year_suffix:"г.",transaction:"Транзакция",close:"Закрыть",tx_type:"Тип",date_time:"Дата и время",operation_id:"Id операции",tx_deposit:"Пополнение",tx_withdraw:"Вывод",tx_purchase:"Покупка",tx_sale:"Продажа",tx_monetization:"Монетизация",tx_salary:"Зарплата",tx_admin:"Изменение баланса админом",
 role:"Роль",deposit:"Пополнение",withdraw:"Вывод",my_requests:"Мои заявки",no_requests:"Нет заявок",
 amount_label:"Сумма",amount_rub:"Сумма (₽)",method:"Способ оплаты",comment:"Комментарий",continue:"Продолжить",pay:"Оплатить",confirm:"Подтвердить",
 recipient:"Реквизиты",recipient_name:"Получатель",credit_amount:"К зачислению",fee:"Комиссия",total_to_pay:"Итого к оплате",
@@ -2023,7 +2107,7 @@ en:baseI18n({
   snippet_file:"Snippet file",
   submit:"Submit",
 mod_tickets:"Appeals",mod_tickets_empty:"No open tickets",analytics_ads:"Advertising",ads_tab_stats:"Stats",ads_tab_partners:"Partners",ads_invited_total:"Invited by partners total",ads_pay1_total:"Tier-1 payments",ads_pay1_10d:"Tier-1 last 10d",ads_pay2_total:"Tier-2 payments",ads_pay2_10d:"Tier-2 last 10d",ads_spend_total:"Ad spend total",ads_spend_1:"Tier-1 spend",ads_spend_2:"Tier-2 spend",ads_default_level_label:"Default partner level",ads_level:"Level",ads_refs_total:"Referrals",no_partners:"No partners with promo",no_messages:"No messages",send:"Send",support_msg_ph:"Message…",staff_label:"Staff",download_excel:"Download Excel",snippet_pick_lang:"Choose bot language",snippet_pick_lib:"Choose library",snippet_download:"Download file",snippet_instruction:"Instructions",cancel:"Cancel",an_all_period:"All time",an_period:"Period",an_revenue:"Turnover & revenue",an_other:"Other",an_total:"total",an_rev_detail:"Deposits and withdrawals",an_net:"Net",an_gross:"Gross profit",an_operating:"Operating profit (−20%)",an_net_usn:"Net profit (−15% STS)",snippet_installed:"Snippet installed",snippet_not_installed:"Snippet not installed",snippet_reset:"Reset status",snippet_mark:"Mark as installed",snippet_hint_ok:"Snippet is marked as installed.",snippet_hint_get:"Get the snippet file in the Telegram bot, add it to your bot, then mark as installed.",staff_show_all:"All staff",staff_all:"All staff",mod_queue_empty:"No applications under review",method_sbp:"SBP",method_crypto:"Cryptocurrency",method_stars:"Telegram Stars",mod_sell:"Sales",mod_buy:"Purchases",mod_buy_apps:"Applications",mod_buy_open:"Open",mod_buy_order:"Order",mod_buy_open_empty:"No open orders",order_target:"Target subs",order_current:"Done",order_remain:"Remaining",order_price:"Price per sub",order_client_balance:"Client balance",order_capacity:"Subs capacity",order_complete:"Complete",order_partial:"Complete partially",order_partial_hint:"Subs delivered",order_themes:"Themes",order_daily:"Daily limit",order_hourly:"Per hour",proj_err_balance:"Insufficient balance. Top up to start ads",goal_reached_title:"Subscription goal reached",goal_reached_hint:"Order stopped. Set a new target — counter resets to zero. History stays in analytics.",goal_reached_ph:"New target (number)",goal_reached_save:"Save target",goal_reached_ok:"Target updated",mod_tx:"Transactions",an_expenses:"Expenses",an_income:"Income",an_projects:"Projects",approve:"Approve",reject:"Reject",empty:"No applications",btn_snippet:"Snippet",btn_delete:"Delete",btn_start:"Start",btn_stop:"Stop",proj_err_moderation:"Project under review",proj_err_rejected:"Project rejected",proj_err_snippet:"Snippet not installed",proj_err_balance:"Insufficient balance. Top up to start ads",err_not_channel_admin:"Bot is not a channel admin",admin_ok:"Is admin",admin_no:"Not admin",admin_unk:"Admin status",confirm_delete:"Delete project?",staff_change_role:"Change role",staff_set_balance:"Change balance",staff_new_balance:"New balance",staff_balance_now:"Current balance",staff_invalid_balance:"Enter a number",staff_ban:"Block",staff_unban:"Unblock",staff_ban_reason:"Reason",staff_ban_days:"Duration (days)",staff_ban_forever:"Forever",staff_ban_reason_required:"Enter a reason",staff_ban_until:"Until",staff_remove_role:"Remove role",staff_list:"List",staff_add:"Add",staff_apps:"Applications",staff_enter_id:"User ID",staff_search:"Search",staff_not_found:"User not found",staff_invalid_id:"Enter a numeric ID",staff_apps_empty:"No applications",staff_no_rights:"Insufficient rights",insufficient_rights:"You do not have enough permissions for this action",staff_mandatory:"Mandatory user",role_partner:"Partner",role_corp:"Corporate",role_intern:"Intern",role_mod:"Moderator",role_admin:"Admin",role_owner:"Owner",logout:"Log out",ref_my_code:"My referral code",save:"Save",apply:"Apply",ref_stats_line:"Level: {level} · Refs: {total} · 10d: {d10} · Earned: {earn} ₽",ref_apply_title:"Apply promo code",back:"Back",balance:"Balance",settings:"Settings",projects:"Projects",help:"Help",support:"Support",panel:"Panel",
-language:"Language",theme:"Theme",theme_light:"Light",theme_dark:"Dark",theme_auto:"As in Telegram",original:"Original",collab_ads:"Ads",collab_work:"Jobs",write_manager:"Message manager",application_form:"Application form",job_form_title:"Application",fio:"Full name",age_min16:"Age (min 16)",employment:"Employment",school:"School",student:"Student",working:"Employed",retired:"Retired",searching:"Looking for work",username:"Username",phone_number:"Phone",email:"Email",submit_app:"Submit",role_mod:"Moderator",salary:"Salary",hours:"h",hire_shifts_req:"Shifts",hire_shifts_week:"per week",internship:"Internship",period:"Period",month:"mo.",intern_shift:"Intern shift",intern_pay:"Intern pay",hire_duties:"Duties",duty_mod_listings:"Listing moderation",duty_mod_complaints:"Complaint moderation",job_form_required:"Fill required fields",job_form_sent:"Application sent",collab_ads_hint:"Ads and partner materials — message the manager.",support_ticket:"Submit a request",support_chat_manager:"Chat with manager",support_manager:"Manager on Telegram",support_bot:"Support bot",support_mail:"Email us",support_hire:"Collaborate",ads_and_jobs:"Ads and jobs",support_faq:"FAQ",support_privacy:"Privacy policy",support_terms:"Terms of service",support_other_info:"Other information",support_other_info_empty:"Section under development",manager_eta:"*manager will reply within 96h",message_ph:"Message...",send:"Send",support_chat_empty:"Write the first message",on_moderation:"on moderation",status:"Status",no_projects:"No projects",btn_start:"Start",btn_stop:"Stop",my_transactions:"My transactions",no_transactions:"No transactions",date_today:"Today",date_yesterday:"Yesterday",date_day_before:"Day before yesterday",date_year_suffix:"",transaction:"Transaction",close:"Close",tx_type:"Type",date_time:"Date and time",operation_id:"Operation ID",tx_deposit:"Deposit",tx_withdraw:"Withdraw",tx_purchase:"Purchase",tx_sale:"Sale",tx_monetization:"Monetization",tx_salary:"Salary",tx_admin:"Admin balance change",
+language:"Language",theme:"Theme",theme_light:"Light",theme_dark:"Dark",theme_auto:"As in Telegram",original:"Original",collab_ads:"Ads",collab_work:"Jobs",write_manager:"Message manager",application_form:"Application form",job_form_title:"Application",fio:"Full name",age_min16:"Age (min 16)",employment:"Employment",school:"School",student:"Student",working:"Employed",retired:"Retired",searching:"Looking for work",username:"Username",phone_number:"Phone",email:"Email",submit_app:"Submit",role_mod:"Moderator",salary:"Salary",hours:"h",hire_shifts_req:"Shifts",hire_shifts_week:"per week",internship:"Internship",period:"Period",month:"mo.",intern_shift:"Intern shift",intern_pay:"Intern pay",hire_duties:"Duties",duty_mod_listings:"Listing moderation",duty_mod_complaints:"Complaint moderation",job_form_required:"Fill required fields",job_form_sent:"Application sent",collab_ads_hint:"Ads and partner materials — message the manager.",support_ticket:"Submit a request",support_chat_manager:"Chat with manager",support_manager:"Manager on Telegram",support_bot:"Support bot",support_mail:"Email us",support_hire:"Collaborate",ads_and_jobs:"Ads and jobs",support_faq:"FAQ",support_privacy:"Privacy policy",support_terms:"Terms of service",support_other_info:"Other information",support_other_info_empty:"Section under development",manager_eta:"*manager will reply within 96h",message_ph:"Message...",send:"Send",support_chat_empty:"Write the first message",on_moderation:"on moderation",status:"Status",no_projects:"No projects",btn_start:"Start",btn_stop:"Stop",my_transactions:"My transactions",no_transactions:"No transactions",min_deposit:"Minimum deposit",min_withdraw:"Minimum withdrawal",date_today:"Today",date_yesterday:"Yesterday",date_day_before:"Day before yesterday",date_year_suffix:"",transaction:"Transaction",close:"Close",tx_type:"Type",date_time:"Date and time",operation_id:"Operation ID",tx_deposit:"Deposit",tx_withdraw:"Withdraw",tx_purchase:"Purchase",tx_sale:"Sale",tx_monetization:"Monetization",tx_salary:"Salary",tx_admin:"Admin balance change",
 role:"Role",deposit:"Deposit",withdraw:"Withdraw",my_requests:"My requests",no_requests:"No requests",
 amount_label:"Amount",amount_rub:"Amount (₽)",method:"Payment method",comment:"Comment",continue:"Continue",pay:"Pay",confirm:"Confirm",
 recipient:"Details",recipient_name:"Recipient",credit_amount:"To be credited",fee:"Fee",total_to_pay:"Total to pay",
@@ -3236,6 +3320,8 @@ async function apiGet(path,timeoutMs){
   return data||{};
 }
 async function apiPost(path,body,timeoutMs){
+  if(typeof isDemoMode==="function"&&isDemoMode()){ return {ok:false,error:"demo_blocked",message:(typeof demoBlockedMsg==="function"?demoBlockedMsg():"demo")}; }
+
   const r=await apiFetch(path,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(body||{})},timeoutMs);
   let data=null;
   try{data=await r.json()}catch(e){}
@@ -3254,7 +3340,7 @@ function setAvatar(){
   if(photo&&img){img.src=photo;img.style.display="block";if(avfb)avfb.style.display="none"}
   if(photo&&pimg){pimg.src=photo;pimg.style.display="block";if(pavfb)pavfb.style.display="none"}
   if(!photo){if(img)img.style.display="none";if(pimg)pimg.style.display="none"}
-  const full=tgUser?[tgUser.first_name,tgUser.last_name].filter(Boolean).join(" ")||(tgUser.username?("@"+tgUser.username):("ID "+tgUser.id)):(sess&&sess.first_name)||"Guest";
+  const full=tgUser?[tgUser.first_name,tgUser.last_name].filter(Boolean).join(" ")||(tgUser.username?("@"+tgUser.username):("ID "+tgUser.id)):(sess?([sess.first_name,sess.last_name].filter(Boolean).join(" ")||sess.first_name||"Guest"):"Guest");
   const pn=document.getElementById("p-name");if(pn)pn.textContent=full;
   const un=document.getElementById("p-uname");
   if(un){
@@ -3274,7 +3360,7 @@ function calcDep(){
   document.getElementById("dep-credit").textContent=money(amount);
   document.getElementById("dep-fee").textContent=money(fee);
   document.getElementById("dep-total").textContent=money(total);
-  const ok=amount>=1&&document.getElementById("dep-terms").checked;
+  const ok=amount>=MIN_DEPOSIT&&document.getElementById("dep-terms").checked;
   document.getElementById("dep-continue").disabled=!ok;
 }
 function calcWd(){
@@ -3287,7 +3373,7 @@ function calcWd(){
   document.getElementById("wd-fee").textContent=money(fee);
   document.getElementById("wd-total").textContent=money(total);
   const rec=(document.getElementById("wd-recipient").value||"").trim();
-  const ok=amount>=5&&rec&&document.getElementById("wd-terms").checked;
+  const ok=amount>=MIN_WITHDRAW&&rec&&document.getElementById("wd-terms").checked;
   document.getElementById("wd-continue").disabled=!ok;
 }
 
@@ -3340,6 +3426,13 @@ function startEventLoop(){
 
 let _meCacheAt=0,_meInflight=null;
 async function loadMe(force){
+  if(typeof isDemoMode==="function"&&isDemoMode()){
+    var me={user_id:DEMO_USER_ID,balance:100,role:0,username:"ivanivanov",first_name:"Иван",last_name:"Иванов",lang:(state.lang||"ru")};
+    state.me=me; try{applyBalanceUI(100);}catch(e){}
+    try{ var pr=document.getElementById("p-role"); if(pr) pr.textContent=roleName(0); var bp=document.getElementById("btn-panel"); if(bp) bp.style.display="none"; }catch(e){}
+    return me;
+  }
+
   if(!USER_ID){
     try{
       tgUser=typeof getTgUser==="function"?getTgUser():tgUser;
@@ -3507,6 +3600,12 @@ function openTxDetail(tx){
   document.getElementById("tx-overlay").classList.add("open");
 }
 async function loadRequests(){
+  if(typeof isDemoMode==="function"&&isDemoMode()){
+    var box=document.getElementById("req-list");
+    if(box) box.innerHTML='<div class="empty">'+(t("no_transactions")||"Нет транзакций")+'</div>';
+    return;
+  }
+
   const box=document.getElementById("req-list");
   if(!box) return;
   if(!USER_ID){box.innerHTML='<div class="empty">'+t("no_transactions")+"</div>";return}
@@ -3598,6 +3697,22 @@ async function loadRequests(){
   }catch(e){box.innerHTML='<div class="empty">—</div>'}
 }
 async function loadProjects(){
+  if(typeof isDemoMode==="function"&&isDemoMode()){
+    var list=document.getElementById("proj-list");
+    var meta=document.getElementById("proj-meta");
+    var items=getDemoProjects();
+    state.projectsCache=items;
+    if(meta) meta.textContent=items.length+" / —";
+    if(list){
+      list.innerHTML=items.map(function(p){
+        var sub=String(p.role)==="advertiser"?"Покупка · ТГК":"Продажа · Бот";
+        return '<div class="item" data-pid="'+p.id+'"><div class="name">'+panelEsc(p.name)+'</div><div class="sub">'+panelEsc(sub)+'</div></div>';
+      }).join("");
+      list.querySelectorAll("[data-pid]").forEach(function(el){ el.onclick=function(){ openProject(Number(el.getAttribute("data-pid"))); }; });
+    }
+    return;
+  }
+
   const list=document.getElementById("proj-list");
   const meta=document.getElementById("proj-meta");
   if(!list)return;
@@ -4035,6 +4150,23 @@ async function renderSnippetFileStep(pid, alreadyInstalled){
 
 
 async function openProject(pid){
+  if(typeof isDemoMode==="function"&&isDemoMode()){
+    var items=getDemoProjects();
+    var p=items.find(function(x){return Number(x.id)===Number(pid);})||items[0];
+    state.currentProjectId=p.id; show("project");
+    document.getElementById("pd-title").textContent=p.name||"";
+    var body='<div class="project-detail-name">'+panelEsc(p.name)+'</div>';
+    body+='<div><b>Сотрудничество:</b> '+(p.role==="advertiser"?"Покупка":"Продажа")+'</div>';
+    body+='<div><b>Ресурс:</b> '+(p.resource_type==="channel"?"Канал":"Бот")+'</div>';
+    if(p.role==="advertiser") body+='<div><b>Подписки:</b> '+Number(p.current_subs||0)+'/'+Number(p.target_subs||0)+'</div>';
+    document.getElementById("pd-body").innerHTML=body;
+    var act=document.getElementById("pd-actions");
+    if(act){ act.innerHTML='<button class="btn primary wide" type="button" id="demo-proj-act">'+(t("btn_start")||"Запустить")+'</button>';
+      var b=document.getElementById("demo-proj-act"); if(b) b.onclick=function(){ demoGuard(); };
+    }
+    return;
+  }
+
   state.currentProjectId=pid;
   show("project");
   try{setLocationRoute("project",{projectId:pid})}catch(e){}
@@ -6232,6 +6364,7 @@ on("dc-pay","onclick",async()=>{
   if(st)st.textContent="…";
   try{
     if(state.depMethod==="stars"){
+      if(Number(state.dep.amount)<MIN_DEPOSIT){alert((t("min_deposit")||"Минимум пополнения")+" "+MIN_DEPOSIT+" ₽");return;}
       const r=await apiPost("/api/miniapp/deposit/stars",{user_id:USER_ID,amount:state.dep.amount});
       if(r.invoice_link&&tg&&tg.openInvoice){
         tg.openInvoice(r.invoice_link,function(status){
@@ -6244,6 +6377,7 @@ on("dc-pay","onclick",async()=>{
         if(st)st.textContent="#"+r.request_id+(r.error?(" · "+r.error):"");
       }
     }else{
+      if(Number(state.dep.amount)<MIN_DEPOSIT){alert((t("min_deposit")||"Минимум пополнения")+" "+MIN_DEPOSIT+" ₽");return;}
       const r=await apiPost("/api/miniapp/deposit",{user_id:USER_ID,amount:state.dep.amount,method:state.depMethod,comment:""});
       let extra="";
       if(r.method==="crypto"&&r.crypto_address)extra=" · "+r.crypto_address;
@@ -6278,6 +6412,7 @@ on("wc-pay","onclick",async()=>{
   const st=document.getElementById("wc-status");
   if(st)st.textContent="…";
   try{
+    if(Number(state.wd&&state.wd.amount)<MIN_WITHDRAW){alert((t("min_withdraw")||"Минимум вывода")+" "+MIN_WITHDRAW+" ₽");return;}
     const r=await apiPost("/api/miniapp/withdraw",{
       user_id:USER_ID,
       amount:state.wd.amount,
