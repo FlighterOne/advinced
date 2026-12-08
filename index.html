@@ -2454,7 +2454,15 @@ async function loadTelegramLoginWidget(){
 
 
 async function goAfterLogin(){
-  hideLoginOverlay();
+  try{ hideLoginOverlay(); }catch(e){}
+  // гарантируем, что сессия видна роутеру
+  try{
+    if(!USER_ID){
+      var _s=loadWebSession();
+      if(_s&&_s.user_id) USER_ID=Number(_s.user_id)||_s.user_id;
+      if(_s&&_s.token) __webSessionToken=_s.token;
+    }
+  }catch(e){}
   let path=consumeIntendedRoute();
   if(!path){
     try{
@@ -2462,21 +2470,21 @@ async function goAfterLogin(){
       if(r&&r.screen&&r.screen!=="login") path=r.path;
     }catch(e){}
   }
-  if(!path||path==="/"||path==="/login") path="/home";
+  if(!path||path==="/"||path==="/login"||String(path).indexOf("/login")>=0) path="/home";
   try{
     const base=getRouteBase();
     let url=path;
     if(base&&base!=="/"&&path.indexOf(base)!==0&&path.indexOf("/login")!==0){
-      // path already app-relative like /balance
       url=(base.replace(/\/$/,"")+path).replace(/\/+/g,"/");
     }
-    history.replaceState({screen:"pending"},"", url.startsWith("/")?url:("/"+url));
+    history.replaceState({screen:"main"},"", url.startsWith("/")?url:("/"+url));
   }catch(e){}
   try{
     applyRouteFromLocation();
   }catch(e){
     try{show("main",false);setLocationRoute("main",{replace:true})}catch(e2){}
   }
+  try{ hideLoginOverlay(); }catch(e){}
 }
 
 window.onTelegramAuth=async function(user){
@@ -2495,17 +2503,24 @@ window.onTelegramAuth=async function(user){
       throw new Error((res&&(res.error||res.message))||"auth_failed");
     }
     __isMiniApp=false;
+    __demoMode=false;
     __webSessionToken=res.session_token;
+    var _uid=Number(res.user_id)||res.user_id;
+    USER_ID=_uid;
     saveWebSession({
       token:res.session_token,
-      user_id:res.user_id,
-      expires_at:res.expires_at,
+      user_id:_uid,
+      expires_at:res.expires_at||null,
       photo_url:res.photo_url||user.photo_url||"",
       username:res.username||user.username||"",
       first_name:res.first_name||user.first_name||"",
+      last_name:res.last_name||user.last_name||"",
+      lang:res.lang||null,
+      theme:res.theme||null,
+      balance:res.balance!=null?res.balance:null,
+      demo:false,
       last_ok:new Date().toISOString()
     });
-    USER_ID=Number(res.user_id)||res.user_id;
     if(res.lang)state.lang=res.lang;
     if(res.theme==="dark"||res.theme==="light"||res.theme==="auto")state.theme=res.theme;
     applyTheme(state.theme,false);
@@ -2996,6 +3011,16 @@ function applyRouteFromLocation(opts){
     const __publicScreens=["privacy-policy","user-agreement","consent-pd","consent-marketing","requisites","login"];
     const __pathPublic=(()=>{try{const p=String(r.path||location.pathname||"").toLowerCase();return p.indexOf("/privacy")>=0||p.indexOf("/policy")>=0;}catch(e){return false;}})();
     if(!isTelegramMiniApp() && !USER_ID && !hasValidWebSessionLocal() && __publicScreens.indexOf(r.screen)<0 && !__pathPublic){
+      // ещё раз попробуем восстановить из localStorage
+      try{
+        var _gs=loadWebSession();
+        if(_gs&&_gs.token&&_gs.user_id){
+          USER_ID=Number(_gs.user_id)||_gs.user_id;
+          __webSessionToken=_gs.token;
+        }
+      }catch(e){}
+    }
+    if(!isTelegramMiniApp() && !USER_ID && !hasValidWebSessionLocal() && __publicScreens.indexOf(r.screen)<0 && !__pathPublic){
       saveIntendedRoute(r.path||currentPathForIntent());
       showLoginOverlay();
       return;
@@ -3005,15 +3030,30 @@ function applyRouteFromLocation(opts){
       r.screen="privacy-policy";
     }
     if(r.screen==="login"){
-      show("main", false);
-      try{
-        if(!isTelegramMiniApp()){
-          showLoginOverlay();
-          loadTelegramLoginWidget();
-        }else{
-          hideLoginOverlay();
-        }
-      }catch(e){}
+      // уже вошли через TG/сессию — не зацикливать оверлей
+      if(USER_ID || hasValidWebSessionLocal()){
+        try{hideLoginOverlay()}catch(e){}
+        try{
+          if(!USER_ID){
+            var _ls=loadWebSession();
+            if(_ls&&_ls.user_id) USER_ID=Number(_ls.user_id)||_ls.user_id;
+            if(_ls&&_ls.token) __webSessionToken=_ls.token;
+          }
+        }catch(e){}
+        try{setLocationRoute("main",{replace:true})}catch(e){}
+        show("main", false);
+        try{loadMe(true)}catch(e){}
+      }else{
+        show("main", false);
+        try{
+          if(!isTelegramMiniApp()){
+            showLoginOverlay();
+            loadTelegramLoginWidget();
+          }else{
+            hideLoginOverlay();
+          }
+        }catch(e){}
+      }
     }else if(r.screen==="project" && r.projectId){
       if(typeof openProject==="function") openProject(r.projectId);
       else show("project", false);
@@ -3321,7 +3361,12 @@ async function apiGet(path,timeoutMs){
   return data||{};
 }
 async function apiPost(path,body,timeoutMs){
-  if(typeof isDemoMode==="function"&&isDemoMode()){ return {ok:false,error:"demo_blocked",message:(typeof demoBlockedMsg==="function"?demoBlockedMsg():"demo")}; }
+  if(typeof isDemoMode==="function"&&isDemoMode()){
+    var _pp=String(path||"");
+    if(_pp.indexOf("/api/auth/")!==0){
+      return {ok:false,error:"demo_blocked",message:(typeof demoBlockedMsg==="function"?demoBlockedMsg():"demo")};
+    }
+  }
 
   const r=await apiFetch(path,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(body||{})},timeoutMs);
   let data=null;
