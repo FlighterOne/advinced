@@ -1935,9 +1935,12 @@ const API_BASE=(function(){
   try{
     if(window.__ADVINCED_API_BASE) return String(window.__ADVINCED_API_BASE).replace(/\/$/,"");
   }catch(e){}
-  // same-origin first (site/miniapp on Amvera), else public API host
+  // API живёт на Amvera. Сайт advinced.site НЕ проксирует /api → same-origin ломает логин.
   try{
-    if(location&&location.origin&&/^https?:/i.test(location.origin)) return location.origin.replace(/\/$/,"");
+    var host=(location&&location.hostname?String(location.hostname):"").toLowerCase();
+    if(host.indexOf("amvera")>=0 || host.indexOf("localhost")>=0 || host==="127.0.0.1"){
+      return String(location.origin).replace(/\/$/,"");
+    }
   }catch(e){}
   return "https://advinced-advinced.waw0.amvera.tech";
 })();
@@ -2440,15 +2443,13 @@ async function loadTelegramLoginWidget(){
   const wrap=document.getElementById("login-widget-wrap");
   if(!wrap)return;
   wrap.innerHTML="";
-  let botName="advincedsbot";
+  let botName="granvillemanagment_bot";
   try{
     const cfg=await apiGet("/api/auth/config",6000);
     const fromApi=(cfg&&cfg.bot_username?String(cfg.bot_username):"").replace(/^@/,"").trim();
-    if(fromApi && fromApi!=="granvillemanagment_bot" && fromApi!=="granvillemanagement_bot"){
-      botName=fromApi;
-    }
+    if(fromApi) botName=fromApi;
   }catch(e){
-    // API может быть недоступен — виджет всё равно рисуем со своим bot username
+    // API может быть недоступен — виджет со значением по умолчанию
   }
   try{
     const s=document.createElement("script");
