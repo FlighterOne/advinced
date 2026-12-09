@@ -2406,6 +2406,19 @@ function hideLoginOverlay(){
 
 function showLoginOverlay(){
   if(isTelegramMiniApp()){hideLoginOverlay();return}
+  // уже авторизован — не возвращать на /login
+  try{
+    if(USER_ID){hideLoginOverlay();return}
+    if(typeof hasValidWebSessionLocal==="function"&&hasValidWebSessionLocal()){
+      try{
+        var _ss=loadWebSession();
+        if(_ss&&_ss.user_id) USER_ID=Number(_ss.user_id)||_ss.user_id;
+        if(_ss&&_ss.token) __webSessionToken=_ss.token;
+      }catch(e){}
+      hideLoginOverlay();
+      return;
+    }
+  }catch(e){}
   // запомнить куда хотели попасть (deep link), кроме /login
   try{
     const cur=currentPathForIntent();
@@ -2421,6 +2434,7 @@ function showLoginOverlay(){
   try{setLocationRoute("login",{replace:true})}catch(e){}
   loadTelegramLoginWidget();
 }
+
 
 async function loadTelegramLoginWidget(){
   const wrap=document.getElementById("login-widget-wrap");
@@ -2454,38 +2468,35 @@ async function loadTelegramLoginWidget(){
 
 
 async function goAfterLogin(){
+  // 1) закрыть оверлей
   try{ hideLoginOverlay(); }catch(e){}
-  // гарантируем, что сессия видна роутеру
+  // 2) восстановить USER_ID из сессии
   try{
-    if(!USER_ID){
-      var _s=loadWebSession();
-      if(_s&&_s.user_id) USER_ID=Number(_s.user_id)||_s.user_id;
-      if(_s&&_s.token) __webSessionToken=_s.token;
-    }
+    var _s=loadWebSession();
+    if(_s&&_s.token) __webSessionToken=_s.token;
+    if(_s&&_s.user_id) USER_ID=Number(_s.user_id)||_s.user_id;
   }catch(e){}
-  let path=consumeIntendedRoute();
-  if(!path){
-    try{
-      const r=parseLocationRoute();
-      if(r&&r.screen&&r.screen!=="login") path=r.path;
-    }catch(e){}
-  }
-  if(!path||path==="/"||path==="/login"||String(path).indexOf("/login")>=0) path="/home";
+  // 3) убрать /login из адресной строки → /home
   try{
-    const base=getRouteBase();
-    let url=path;
-    if(base&&base!=="/"&&path.indexOf(base)!==0&&path.indexOf("/login")!==0){
-      url=(base.replace(/\/$/,"")+path).replace(/\/+/g,"/");
-    }
-    history.replaceState({screen:"main"},"", url.startsWith("/")?url:("/"+url));
-  }catch(e){}
-  try{
-    applyRouteFromLocation();
+    var base="";
+    try{ base=getRouteBase()||""; }catch(e){}
+    var home=(String(base).replace(/\/$/,"")+"/home").replace(/\/+/g,"/");
+    if(home.charAt(0)!=="/") home="/"+home;
+    history.replaceState({screen:"main"},"", home);
   }catch(e){
-    try{show("main",false);setLocationRoute("main",{replace:true})}catch(e2){}
+    try{ history.replaceState({screen:"main"},"", "/home"); }catch(e2){}
   }
+  try{ setLocationRoute("main",{replace:true}); }catch(e){}
+  // 4) показать главную БЕЗ повторного applyRoute (он мог снова открыть login)
+  try{ show("main", false); }catch(e){}
   try{ hideLoginOverlay(); }catch(e){}
+  // 5) подтянуть данные
+  try{ if(USER_ID) await loadMe(true); }catch(e){ console.warn("goAfterLogin loadMe", e); }
+  try{ loadRequests(); }catch(e){}
+  try{ startEventLoop(); }catch(e){}
+  try{ setAvatar(); }catch(e){}
 }
+
 
 window.onTelegramAuth=async function(user){
   try{
@@ -2540,6 +2551,15 @@ window.onTelegramAuth=async function(user){
     if(lb)lb.style.display="";
     // уйти с экрана логина → deep link или /home
     await goAfterLogin();
+    try{
+      var _path=String(location.pathname||"");
+      if(_path.indexOf("/login")>=0){
+        history.replaceState({screen:"main"},"", "/home");
+        hideLoginOverlay();
+        show("main", false);
+        if(USER_ID){ try{await loadMe(true);}catch(e){} }
+      }
+    }catch(e){}
   }catch(e){
     console.warn("onTelegramAuth",e);
   }
