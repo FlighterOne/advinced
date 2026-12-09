@@ -2443,14 +2443,17 @@ async function loadTelegramLoginWidget(){
   const wrap=document.getElementById("login-widget-wrap");
   if(!wrap)return;
   wrap.innerHTML="";
-  let botName="granvillemanagment_bot";
+  // Реальный бот токена: @advincedsbot (не granvillemanagment_bot)
+  let botName="advincedsbot";
   try{
     const cfg=await apiGet("/api/auth/config",6000);
     const fromApi=(cfg&&cfg.bot_username?String(cfg.bot_username):"").replace(/^@/,"").trim();
-    if(fromApi) botName=fromApi;
-  }catch(e){
-    // API может быть недоступен — виджет со значением по умолчанию
-  }
+    // игнорируем устаревшее имя, если API ещё не обновлён
+    if(fromApi && fromApi!=="granvillemanagment_bot" && fromApi!=="granvillemanagement_bot"){
+      botName=fromApi;
+    }
+  }catch(e){}
+
   try{
     const s=document.createElement("script");
     s.async=true;
